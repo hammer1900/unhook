@@ -157,15 +157,17 @@ private fun DayRow(geometry: VesselGeometry, indices: List<Int>, layout: RowLayo
 
 /**
  * The day count sits above a fixed-width cell, so a long count shrinks instead of clipping. The
- * ceiling is 18sp; the floor is the same 7sp base the component caption uses at 320dp and 200%
- * text, which is 14sp physical there and still fits six digits in a ten-tank cell.
+ * ceiling is 18sp; the floor is 6sp base (12sp physical at 200% text), because six digits in the
+ * narrowest ten-tank cell at 320dp and 200% text need about 6.2sp base in Lora Medium.
  */
 internal fun dayLabelSize(digits: Int, cell: Float, fontScale: Float): Float {
     val fit = cell / (digits * DIGIT_WIDTH_EM * fontScale.coerceAtLeast(0.1f))
-    return minOf(18f, fit).coerceAtLeast(7f)
+    return minOf(18f, fit).coerceAtLeast(6f)
 }
 
-private const val DIGIT_WIDTH_EM = 0.55f
+// Lora Medium (wght 500) digit advances run up to 0.626em for `0`; 0.65 leaves headroom for
+// rasterization and kerning. Measured from res/font/lora.ttf (wght 500 HVAR), not guessed.
+private const val DIGIT_WIDTH_EM = 0.65f
 
 @Composable
 private fun TankStrip(

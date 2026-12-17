@@ -43,7 +43,57 @@ About/export and time-of-day are not built. 0.2.1 is tagged and released.
 | Version | `0.2.1`, versionCode 3, tagged `v0.2.1`; GitHub release live |
 | Schema | v2; v1 migrates on read; future v3 is read-only |
 | Base | `cortinico/kotlin-android-template` @ `8270dd1…` |
-| Tests | 135 JVM tests; 7 buildSrc gate tests |
+| Tests | 136 JVM tests; 7 buildSrc gate tests |
+
+## Device coverage and assurance policy (2026-12-17)
+
+Owner decision, 2026-12-17: the 2026-12-15 matrix gate ("Nothing in Next starts
+until the matrix is filled in…") is **retired by replacement**. The exhaustive
+API × width × font grid is permanently retired; do not reopen it. The whole
+obligation is the **Assurance policy** in `AGENTS.md`; `Next` is unblocked.
+Retired explicitly: routine 360/411/480 dp widths, font scale 1.5,
+portrait+landscape at every width, routine API 30/33 emulator passes beyond the
+release smoke, and the "About" smoke step (the screen does not exist).
+
+"Confidence" means only: these checks passed on this artifact and configuration
+— never a claim about untested devices, versions, locales or assistive tech.
+Release smoke uses default x86_64 emulator images (`-gpu software`; AOSP ATD
+images render blank): API 26 floor, 33 baseline, 35 Android 15 edge-to-edge, 36
+target, plus the 320dp/200% 10-tank six-digit canary on API 26 and 35, 800 dp
+landscape, one rotation and one force-stop/relaunch. One dated record per tag or
+store update is written to `docs/releases/vX.Y.Z.md` before tagging.
+
+Emulator evidence so far (2026-12-17):
+- API 26 default image: Setup → Home → empty Chronicle → Record slip → Are you
+  sure? → Fall receipt → Done → Rename; 411dp/1.0 and 320dp/200% 10-tank canary
+  (found the six-digit clip). System bars/insets OK.
+- API 30 default image: boots and renders; flow not yet run.
+- API 35 default image: boots and renders Setup and seeded Home at 411dp with
+  status/nav insets (63/126 px); the 320dp/200% canary was not completed in the
+  first session (software-rendered emulator ANR'd under the override).
+- API 33, 36 default images installed; not yet run.
+
+Phone evidence: TECNO KJ6, Android 13 / API 33, 360×820, dark, gesture nav (last
+pass 2026-12-12, generated log only). Phone-only baseline debt, dated today:
+- Re-check the five Home states at default text, Rename with keyboard at 200%,
+  the seal banneret 1/45 step, the fall dialog, Setup How it works and both
+  delete dialogs on a real phone.
+- TalkBack — never verified on any device (phone or emulator). Baseline debt;
+  any semantics/labels change blocks release until a first pass exists.
+- OEM keyboards / IME resize and pan — never verified (AOSP emulator keyboard
+  pass is required by the policy, not a substitute for Gboard/phone).
+- Physical phone edge-to-edge on Android 15/16 — never verified; emulator
+  35/36 insets are in the release smoke.
+- ADR 0010 manual phone visual matrix / ADR 0004 device screenshot pass — last
+  partial 2026-12-12; full pass not done.
+
+Accepted gaps by policy: API 27–32 and 34 are not separately tested; 360/411/
+480 dp, font 1.5, tablet portrait, multi-window and RTL/Arabic locales are not
+routine gates. Revisit RTL when localization starts. A check that has never
+passed (TalkBack, OEM keyboards, physical edge-to-edge) is baseline debt, not a
+standing exception; exceptions are per release, dated, scoped to one
+previously-passed check, and cannot auto-renew past two releases without dated
+owner re-acceptance.
 
 ## What exists
 
@@ -224,6 +274,30 @@ means.
   seven etched ticks stay; the
   launcher and crest are unchanged (ADR 0014).
 
+## Known defects
+
+- **Six-digit day count clipped at 320dp/200%** (reopened 2026-12-17). The
+  2026-12-12 TECNO "fixed" claim was withdrawn: the clip reproduced on the API
+  26 default emulator with a 10-tank split and 100000 days (`10000` shown). The
+  fit assumed 0.55em per digit; Lora Medium (wght 500) advances are up to
+  0.626em for `0`. Source fix landed 2026-12-17 (`DIGIT_WIDTH_EM = 0.65`,
+  floor 6sp base; JVM test updated, 136 JVM tests) and is verified on API 26 at
+  320dp/200% (all six digits visible). Still open under the Assurance policy
+  until the same canary is captured on API 35.
+- **A backdated slip is confirmed with today's numbers** (found 2026-12-12 on
+  0.2.1). Record a slip lets the date step back to any day since the start, but
+  the confirmation is computed from the current state: the tank's run today and
+  the rank today. `previewSlip(state, tankId)` takes no date
+  (`record/SlipPreview.kt:16–25`, called at `ui/RecordSlipDialog.kt:62`). With
+  12 days held today, a slip backdated to 6 December still says "It held 12 days
+  on 6 Dec." and shows today's rank pair. Replay then writes the slip with the
+  days actually held at 6 December, so the fall receipt and the Chronicle can
+  contradict the question the user just answered. The picker's per-tank "N days"
+  is current-state too. Fix: derive the preview at `draft.date` — the run length
+  from the tank's anchor on or before that date, and the ranks from the vessel
+  replayed to that date — and add a JVM test for a backdated slip. Scheduled into
+  0.3.0 on 2026-12-13 (Next item 1).
+
 ## Not started
 - **Time of day.** Decided 2026-12-12; not built. An optional hour and rough
   minute on a slip or a start. Elapsed-time day counts only when both ends have
@@ -233,11 +307,12 @@ means.
 - **About / settings:** export (a file, not a backup; no import), delete
   everything with a typed confirmation and a read-only path, crisis resources,
   privacy, licence, version.
-- **Habit rename.** The v2 habit name is permanent today; Setup says so. Rename
-  of the habit and of tank names at any time is now on the Next list (item 5);
-  until it lands, `GLOSSARY.md`, ADR 0006 and the Setup copy still say permanent.
-- **Setup/Chronicle device shots, the 320dp/200% pass, and the ADR 0004 release
-  pass.** The TECNO is API 33; an API 35/36 edge-to-edge check is still owed.
+- **Phone-only pass (baseline debt, see Device coverage above).** Setup/Chronicle
+  phone shots, the five Home states, Rename with keyboard at 200%, seal banneret
+  step, fall dialog, delete dialogs, TalkBack, physical phone edge-to-edge on
+  API 35/36, OEM keyboards and the ADR 0004/0010 manual visual pass. Under the
+  Assurance policy these do not block unrelated changes, but a change touching
+  insets, keyboard/IME or accessibility blocks until a real pass exists.
 - **Release signing.** `~/.android/unhook.jks` and
   `~/.android/unhook-signing.properties` exist (chmod 600). Back them up; never
   commit or export them. The release package id is `io.github.hammer1900.unhook`.
@@ -246,14 +321,43 @@ means.
   are prepared; six store screenshots are captured with the status bar cropped.
   The Orion submission is approved: #4266, generated by the Orion Store app on
   2026-12-08, closed the same day with the `approved` label and live in the
-  catalogue. The earlier manual #4226 is closed as superseded.
+  catalogue. The earlier manual #4226 is closed as superseded. The README now
+  points a stranger at Orion Store first and the release second (2026-12-14).
+- **A chained relapse (requested 2026-12-13, corrected the same day).** The tanks
+  are genuinely separate behaviours, and one occasion can set off several of them
+  in sequence: one tank at 23:00, the next a minute later, the third after that;
+  often only one of them happens. Each is a real slip on its own tank and stays
+  recorded as one — the rank after each is the actual mean of the tanks left, and
+  each tank keeps its own days held. What is missing is the link and the order,
+  not a merged event: three slips at one date currently read as three unrelated
+  slips, and neither the Chronicle nor the fall can say this was a single
+  relapse. Wanted: a chain id on the slips plus a position in the chain, and a
+  Chronicle and fall that read them as one occasion in sequence. Open: the id's
+  shape (a shared `chainId` with `chainIndex`, or each slip pointing at the
+  previous one); recording one occasion in one flow — pick the tanks in order,
+  one confirmation, N appends — while still writing N slips; whether the receipt
+  is per slip or one summary across the chain; whether “Average days held” counts
+  each slip (three tanks each lost a run) or the chain once; undoing a chain
+  (per-slip `slipUndone` already works, a chain-level undo is a convenience); and
+  the clock — 0.3.0's time is an hour and a rough minute, which cannot order
+  slips seconds apart, so the order has to be the chain position, or v3 needs a
+  finer field. An older build reads a slip carrying an unknown chain key as a
+  plain slip: the link is lost but the slip and the rank are not, unlike a new
+  kind, which that build keeps verbatim and never replays. The same rewrite
+  caveat as the slip reason applies — an older build drops the key if it saves
+  the file — so the link is best landed with v3 rather than at v2.
+  **Scheduled into 0.3.0 on 2026-12-13** (Next item 1); grills and ADR 0016 are
+  owed before code, since it changes the slip payload and how the Chronicle and
+  fall read a group.
 - **Import, encryption, app lock.**
 
 ## Next
 
-Releases: **0.2.1 is the record** (released); **0.3.0 is the times** (schema
-v3); **0.4.0 is the exit** (About: export, delete-everything, crisis, feedback).
-One tag and one phone pass each.
+Releases: **0.2.1 is the record** (released); **0.3.0 is the times and the
+links** (schema v3: time of day, the chained-relapse link, the slip reason, and
+the backdated-slip fix); **0.4.0 is the exit and the lock** (About: export,
+delete-everything, crisis, feedback; plus the opt-in app lock). One tag and one
+phone pass each.
 
 1. **Time of day, schema v3 (0.3.0).** A slip or a start may carry an hour and a rough
    minute; the time is optional and a day alone still records. Days count elapsed
@@ -262,6 +366,19 @@ One tag and one phone pass each.
    to whole calendar days, as v2 does today. No midnight backfill: v1/v2 events
    keep their date and their day counts do not move. The tank glass stays on
    whole days; the continuous fill is a separate visual job, not part of v3.
+   **Also in 0.3.0** (added 2026-12-13), all riding the same schema break, because
+   an older build reads a v3 file read-only and so cannot lose a field it does not
+   know:
+   - **The chained-relapse link.** A `chainId` and a position on each slip of one
+     occasion; the slips stay separate, as the model requires (see Not started).
+     Grills and ADR 0016 are owed before code.
+   - **The slip reason.** Trimmed-empty refused, shown in the Chronicle row and on
+     the fall receipt. A v3 field rather than the append-only line, because the
+     break is already paid for.
+   - **The backdated-slip fix.** The confirmation derives the run and the ranks at
+     the chosen date, not today (see Known defects), with a JVM test.
+   This makes 0.3.0 four jobs, not one, and a wider phone pass. If the chain is
+   not ready, it moves to 0.3.1 rather than holding the time work.
 2. **About (0.4.0).** Export through the system file picker (raw bytes; not a
    backup, no import), delete-everything with the word `DELETE`, crisis resources
    only once the locale is picked, privacy, licence, version. Reachable from the
@@ -269,16 +386,32 @@ One tag and one phone pass each.
    [`brief-0.4.0.md`](brief-0.4.0.md).
 3. **Feedback (0.4.0).** One row in About; an empty `mailto:` draft, no prefill,
    no transport, a copyable address when no mail app exists.
-4. **Mandatory slip reason.** Deferred behind the time model. Not a field on the
-   v2 slip payload (an older build drops unknown keys on its next save); its own
-   append-only line keyed by slip id, or part of v3. Trimmed-empty refused.
-5. **Chronicle placement.** The row sits on the shelf next to "Record a slip";
+4. **App lock (0.4.0).** A PIN or biometric gate before the record opens; opt-in,
+   off by default. Scheduled into 0.4.0 on 2026-12-13, mechanism deliberately
+   undecided: it is settled in the grills, not here. The three candidates are
+   `androidx.biometric` with a device-credential fallback (new runtime dependency
+   and `USE_BIOMETRIC`), the platform device-credential intent (no permission, no
+   dependency, no biometric-only path), and an in-app PIN (no permission, custom
+   auth, a forgot-PIN story). It reverses the original brief's no-app-lock
+   exclusion, so it needs its own ADR. Without file encryption it is a hand-over
+   gate, not secrecy: the log stays plain text and export stays raw. Open:
+   relock timing, the recents thumbnail (`FLAG_SECURE` also blanks `adb
+   screencap`, which is this repo's only visual proof path, so the store shots
+   must be captured before the lock ships or from a build without it), and where
+   the toggle lives before About exists — though About now lands in the same
+   release, so the toggle can sit there.
+5. **Mandatory slip reason (now 0.3.0).** Moved into the v3 release on
+   2026-12-13: a field on the v3 slip payload, not the append-only line, because
+   v3 is already the format break and an older build reads the file read-only.
+   Trimmed-empty refused. Open: free text or a short list, and how it reads on the
+   Chronicle row at 320dp.
+6. **Chronicle placement.** The row sits on the shelf next to "Record a slip";
    both at the bottom reads as two actions. Move it to the top of Home, or
    another place that is not the action bar. Design first, then build.
-6. **The habit row hit target.** Tapping anywhere on the habit name row opens the
+7. **The habit row hit target.** Tapping anywhere on the habit name row opens the
    switcher. Only the name and its chevron should; the rest of the row should do
    nothing.
-7. **Languages.** No copy is in `strings.xml` today; every string is inline in
+8. **Languages.** No copy is in `strings.xml` today; every string is inline in
    Compose, so extraction is the first job, with a key-parity test and a plural
    audit. The demand signal is Orion's own community locales (`ar es fil fr hi
    ja pl pt ru tr th zh`), not population tables; the research is
@@ -289,12 +422,18 @@ One tag and one phone pass each.
    after a real RTL pass. Partial locales are safe because Android falls back per
    string, but the together confirmation and delete-everything must never ship
    unreviewed. The vessel/tank/rank words need a glossary pass per language.
-8. **Release and the phone.** 0.2.1 is tagged and released. Still owed through
-   0.3.0: the five Home states re-checked at default text, the Rename screen with
-   the keyboard at 200%. Before the tag: refresh the six store screenshots (the Home shot
-   predates the Chronicle row) and put "names are now renameable" in the notes.
-   Then 0.3.0 with the time schema and its device pass, then 0.4.0 with its
-   intent and read-only checks. F-Droid waits for the public history.
+9. **Release and the phone.** 0.2.1 is tagged and released. Under the 2026-12-17
+   Assurance policy, before the next tag or store update: write
+   `docs/releases/vX.Y.Z.md` with the signed artifact SHA-256/size, previous
+   published version, emulator fingerprints for API 26/33/35/36, flow smoke,
+   320dp/200% canary on 26+35, 800dp landscape, install-over the published
+   0.2.1 artifact with seeded v1/v2 logs, cert match, manifest check and any
+   dated exceptions. Before the tag: refresh the six store screenshots (the Home
+   shot predates the Chronicle row) and put "names are now renameable" in the
+   notes. The phone-only baseline debt stays listed above; changes touching
+   insets, keyboard/IME or accessibility require a real phone pass. Then 0.3.0
+   with the time schema and its release record, then 0.4.0 with its intent and
+   read-only checks. F-Droid waits for the public history.
 
 ## Open decisions
 
@@ -303,6 +442,11 @@ One tag and one phone pass each.
 - The exact carry-over/import copy.
 - An overflow reserve above 90: designed, **parked** 2026-12-07, not built.
 - The crisis link and locale.
+- **App lock (requested 2026-12-12; scheduled into 0.4.0 on 2026-12-13).** A PIN
+  or biometric gate before the record opens; opt-in and off by default. This
+  reverses the original brief's "no app lock" exclusion, so it needs its own
+  decision and ADR; the mechanism is settled in the grills, not yet. See Next
+  item 4.
 
 Closed 2026-12-12: the habit rename (a new kind, current name), the ladder (frozen;
 the 45–90 banneret gap stays), and the start entry (optional time, not date-only).

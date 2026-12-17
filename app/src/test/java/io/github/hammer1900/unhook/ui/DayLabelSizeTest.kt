@@ -15,15 +15,19 @@ class DayLabelSizeTest {
     fun `a six digit count shrinks until it fits its cell`() {
         val size = dayLabelSize(digits = 6, cell = 56f, fontScale = 1f)
         assertTrue("size $size", size < 18f)
-        assertTrue("still too wide", 6 * size * 0.55f <= 56.01f)
+        assertTrue("still too wide", 6 * size * 0.65f <= 56.01f)
     }
 
     @Test
     fun `the floor holds when the cell is narrow`() {
-        assertEquals(7f, dayLabelSize(digits = 6, cell = 20f, fontScale = 1f), 0.001f)
-        assertEquals(8f, dayLabelSize(digits = 5, cell = 44f, fontScale = 2f), 0.001f)
+        assertEquals(6f, dayLabelSize(digits = 6, cell = 20f, fontScale = 1f), 0.001f)
         assertEquals(
-            48f / (6f * 0.55f * 2f),
+            44f / (5f * 0.65f * 2f),
+            dayLabelSize(digits = 5, cell = 44f, fontScale = 2f),
+            0.001f,
+        )
+        assertEquals(
+            48f / (6f * 0.65f * 2f),
             dayLabelSize(digits = 6, cell = 48f, fontScale = 2f),
             0.001f,
         )
@@ -31,6 +35,12 @@ class DayLabelSizeTest {
 
     @Test
     fun `a normal font scale is honoured exactly`() {
-        assertEquals(16f, dayLabelSize(digits = 5, cell = 44f, fontScale = 1f), 0.001f)
+        assertEquals(44f / (5f * 0.65f), dayLabelSize(digits = 5, cell = 44f, fontScale = 1f), 0.001f)
+    }
+
+    @Test
+    fun `six digits at 320dp and 200 percent fit the measured Lora advance`() {
+        val size = dayLabelSize(digits = 6, cell = 48f, fontScale = 2f)
+        assertTrue("size $size", size <= 48f / (6f * 0.626f * 2f))
     }
 }

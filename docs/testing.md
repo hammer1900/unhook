@@ -7,9 +7,12 @@ Every test below runs on the JVM; v2 has no device-only behaviour. Use JUnit
 
 Implemented: the record/rank/storage/vessel tests below, the v1→v2 migration,
 the five manifest fixtures and the preview set. Deferred: the Storage Access
-Framework export sheet, the About delete-everything UI, the 320dp/200% device
-pass, the ADR 0004 release pass and an API 35/36 edge-to-edge check. Per-vessel
-delete and the backdated start are JVM-tested; their UI is in the phone matrix. Visual proof is the phone; there is no screenshot framework. The app is dark-only.
+Framework export sheet, the About delete-everything UI, and the phone-only
+device checks listed as baseline debt in `docs/state.md`. Release assurance is
+the owner decision 2026-12-17 Assurance policy in `AGENTS.md`: JVM tests plus
+merged-manifest gate per change, default-emulator smoke/canary per release, and
+phone evidence for hardware/OEM/assistive checks. There is no screenshot
+framework. The app is dark-only.
 
 ## Rank and record
 
@@ -143,8 +146,9 @@ also checks both backup rule files and the root/file domains. The wiring runs on
   shelf was chosen and is now the main `unhook` build. The 320dp/200% pass, the
   fall and undo, 2 and 10 tanks, TalkBack, the ADR 0004 release pass and an API
   35/36 edge-to-edge check are still owed.
-- The live phone is the only visual proof; check window insets, system bars and
-  dialogs there.
+- The live phone is the proof for hardware legibility, OEM insets/TalkBack/Gboard
+  and the visual identity; default emulator images are behavioral and layout
+  proof (see the Assurance policy in `AGENTS.md`).
 
 ## Not covered by JVM
 

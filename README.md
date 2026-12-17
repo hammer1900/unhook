@@ -8,7 +8,8 @@ An Android app that keeps one record for each habit you are stepping away from. 
 [![License](https://img.shields.io/github/license/hammer1900/unhook?label=license)](LICENSE)
 [![Platform](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#install)
 
-[**Download the latest APK**](https://github.com/hammer1900/unhook/releases/latest)
+[**Install from Orion Store**](https://orionstore.pages.dev)
+· [latest APK](https://github.com/hammer1900/unhook/releases/latest)
 · Android 8.0+ · 8.6 MB · signed
 
 <p align="center">
@@ -109,7 +110,11 @@ The record is one local event log in the app's private storage. The app has no `
 
 ## Install
 
-Download the signed APK from the
+**Orion Store** is the easiest way: install the store from
+<https://orionstore.pages.dev>, find unhook, and it updates itself from this
+repository's releases. No account, no Play Store.
+
+Or download the signed APK from the
 [latest release](https://github.com/hammer1900/unhook/releases/latest).
 Android 8.0 or newer; no Play Store, no account.
 

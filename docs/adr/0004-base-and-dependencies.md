@@ -1,9 +1,12 @@
 # Base and dependencies
 
 Status: accepted 2026-12-05. **Amended by ADR 0006** (multiple vessels, variable
-tanks, schema v2), **ADR 0007** (native chrome, previews, interim device pass)
-and **ADR 0010** (Paparazzi and stored goldens retired; phone-only visual
-proof). The base/dependency decisions still apply.
+tanks, schema v2), **ADR 0007** (native chrome, previews, interim device pass),
+**ADR 0010** (Paparazzi and stored goldens retired; phone-only visual proof)
+and **owner decision 2026-12-17** (the Assurance policy in `AGENTS.md`;
+emulator smoke/canary is behavioral and layout proof, while the phone remains
+visual proof and phone-only checks are dated baseline debt in `docs/state.md`).
+The base/dependency decisions still apply.
 
 ## Context
 

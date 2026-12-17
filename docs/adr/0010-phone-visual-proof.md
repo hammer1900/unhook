@@ -1,8 +1,13 @@
 # Phone-only visual proof
 
 Status: accepted 2026-12-06. Retires Paparazzi and the five stored goldens from
-ADR 0004, 0007, 0008 and 0009. The visual design, the rank model and the storage
-rules do not change.
+ADR 0004, 0007, 0008 and 0009. **Amended by owner decision 2026-12-17** (the
+Assurance policy in `AGENTS.md`): release smoke and the 320dp/200% layout canary
+run on default emulator images; the phone remains the proof for hardware
+legibility, OEM cutouts/gesture insets, Gboard, TalkBack and touch feel, and
+those never-verified phone-only checks are dated baseline debt in
+`docs/state.md`, not a permanent blocker for unrelated changes. The visual
+design, the rank model and the storage rules do not change.
 
 ## Context
 
