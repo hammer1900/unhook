@@ -20,7 +20,7 @@ An Android app that keeps one record for each habit you are stepping away from. 
 
 | A vessel | A slip | The chronicle |
 | --- | --- | --- |
-| <img src="docs/images/01-vessel.png" width="240" alt="Evening scroll, a split vessel at knight: four tanks at 55, 40, 22 and 10 days"> | <img src="docs/images/02-slip.png" width="240" alt="The Are you sure? confirmation before a slip on Work: it empties the tank, held 56 days on Dec 19, 2026, knight to soldier, with the reason late night"> | <img src="docs/images/04-chronicle.png" width="240" alt="The Evening scroll chronicle with dates, times and reasons"> |
+| <img src="docs/images/01-vessel.png" width="240" alt="Evening scroll, a split vessel at knight: four tanks at 55, 40, 22 and 10 days"> | <img src="docs/images/02-slip.png?v=2" width="240" alt="The Are you sure? confirmation before a slip on Work: it empties the tank, held 56 days on Dec 19, 2026, knight to soldier, with the reason late night"> | <img src="docs/images/04-chronicle.png" width="240" alt="The Evening scroll chronicle with dates, times and reasons"> |
 
 ## The vessel
 

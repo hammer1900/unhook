@@ -352,7 +352,9 @@ means.
   API 36 (neutral demo log, cropped 1080×1731). The 0.3.0 fall receipt’s `The
   vessel now` box squashes tanks (92dp-wide cells in a 110dp-tall box); fix the
   vessel layout in the next app release before restoring the receipt capture.
-  `og.png` remains stale (old tanks and copy) pending a refresh.
+  `og.png` refreshed from the current 03-ninety-days and 01-vessel captures
+  (1280×640, graphite palette and Lora/Raleway); meta URLs carry a cache-bust
+  query and the site stylesheet/slip image are cache-busted the same way.
 - **The public page.** 2026-12-10: README rebuilt with three badges, a Download
   line, a screenshot table, a worked Install section (SHA-256 plus optional
   `apksigner`), a Questions section and one privacy line the other surfaces
