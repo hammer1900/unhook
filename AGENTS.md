@@ -16,7 +16,9 @@ in `../AGENTS.md`. They are not repeated here.
 - Version `0.1.0` (versionCode 1), `0.2.1` (versionCode 3) and `0.3.0`
   (versionCode 4) are tagged; GitHub releases live. The v0.2.0 tag exists but
   its draft release was withdrawn before publication; 0.3.0 is the shipped
-  build (released 2026-12-19; Orion update still requires an explicit ask).
+  build (released 2026-12-19). The Orion listing tracks the latest GitHub
+  release (`releaseKeyword: apk`) and is already on 0.3.0; no store action was
+  needed. Store submissions/edits still require an explicit ask.
 
 ## Status
 
@@ -40,9 +42,9 @@ final-artifact phone smoke, physical-phone gesture-nav/inset pass and
 final-tree v4/corrupt notice checks (debug injection) ran on the TECNO (API 33)
 2026-12-19; owner sign-off was given 2026-12-19 for tag/push/release. The first
 complete physical-phone TalkBack pass is deferred by owner decision 2026-12-19
-until after new updates; it remains baseline debt (no accessibility claim) and
-does not block the 0.3.0 release. Do not push tags other than one by name; an
-Orion submission/update still requires an explicit ask. Full About/export UI
+to the very last update (lowest priority); it remains baseline debt (no
+accessibility claim) and does not block the 0.3.0 release. Do not push tags
+other than one by name; Orion submissions/edits still require an explicit ask. Full About/export UI
 beyond the escape path, crisis/feedback and the app lock remain 0.4.0. The
 2026-12-15 exhaustive device pass is retired by the 2026-12-17 assurance policy
 below; phone-only checks remain dated baseline debt in

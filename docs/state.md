@@ -30,8 +30,10 @@ emulator smoke API 26/33/35/36, canaries, fixtures/install-over, store captures,
 release record); final-artifact phone smoke, the physical-phone gesture-nav/
 inset pass and final-tree v4/corrupt notice checks also ran on the TECNO
 2026-12-19. The first complete physical-phone **TalkBack** pass is deferred by
-owner decision 2026-12-19 until after new updates; it remains baseline debt (no
-accessibility claim). Orion update still requires an explicit ask.
+owner decision 2026-12-19 to the very last update (lowest priority); it remains
+baseline debt (no accessibility claim). The Orion listing tracks the latest
+GitHub release (`releaseKeyword: apk`) and already shows 0.3.0 — no store
+client/issue action was needed.
 
 0.3.0 adds optional time of day, linked slips (ADR 0016), an optional slip
 reason — never required; an empty box omits the field — with the
@@ -148,7 +150,7 @@ Phone-only baseline debt:
 - First complete **TalkBack** pass over switcher, ordered picker, time/reason
   fields, confirmations, receipts, notices and delete — never verified on any
   device (brief 2026-12-19 initial-focus probe only). Owner decision
-  2026-12-19: full TalkBack pass deferred until after new updates; still
+  2026-12-19: full TalkBack pass deferred to the very last update; still
   baseline debt, no listing claims accessibility.
 - OEM keyboards other than Gboard; ADR 0010 manual visual matrix; store
   screenshots refresh with neutral demo reasons/times/chains.
@@ -449,8 +451,9 @@ opt-in app lock.
    [`releases/v0.3.0.md`](releases/v0.3.0.md). Final-artifact phone smoke,
    physical-phone gesture-nav/inset pass and final-tree v4/corrupt notice
    checks completed on the TECNO (API 33) 2026-12-19. Full physical-phone
-   TalkBack pass deferred by owner until after new updates (baseline debt).
-   Orion submission/update requires an explicit ask.
+   TalkBack pass deferred by owner to the very last update (baseline debt).
+   Orion tracks the latest GitHub release and is already on 0.3.0; no store
+   action was needed. Store submissions/edits still require an explicit ask.
 2. **Chronicle placement.** Owner decision 2026-12-17: keep the Chronicle row on
    the bottom shelf for now. Do not move it in 0.3.0; revisit later.
 3. **Deferred visual work.** 10-tank 320dp/200% sliver layout and the long How it
