@@ -1,12 +1,14 @@
 package io.github.hammer1900.unhook.ui
 
+import android.util.Log
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,15 +20,22 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import io.github.hammer1900.unhook.record.CorruptLogException
+import io.github.hammer1900.unhook.record.InvalidRecordException
 import io.github.hammer1900.unhook.record.Mode
 import io.github.hammer1900.unhook.record.RecordLoad
 import io.github.hammer1900.unhook.record.RecordRepository
+import io.github.hammer1900.unhook.record.ReadOnlyLogException
 import io.github.hammer1900.unhook.record.ReplayResult
 import io.github.hammer1900.unhook.record.SlipRecord
+import io.github.hammer1900.unhook.record.TimeOfDay
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 import io.github.hammer1900.unhook.ui.theme.UnhookTheme
+import java.io.IOException
 import java.time.LocalDate
+import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -35,6 +44,7 @@ private const val SCREEN_HOME = "home"
 private const val SCREEN_SETUP = "setup"
 private const val SCREEN_CHRONICLE = "chronicle"
 private const val SCREEN_RENAME = "rename"
+private const val TAG = "unhook"
 
 /**
  * The shell: one log, every vessel, one selected vessel, and the screens that are built. Dates
@@ -44,17 +54,22 @@ private const val SCREEN_RENAME = "rename"
 @Composable
 fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(SCREEN_HOME) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var today by remember { mutableStateOf(LocalDate.now()) }
+    val initialNow = remember { LocalDateTime.now() }
+    var today by remember { mutableStateOf(initialNow.toLocalDate()) }
+    var nowTime by remember { mutableStateOf(TimeOfDay(initialNow.hour, initialNow.minute)) }
     var load by remember { mutableStateOf<RecordLoad?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var overlay by remember { mutableStateOf<Overlay>(Overlay.None) }
 
     suspend fun reload() {
-        today = LocalDate.now()
-        load = withContext(Dispatchers.IO) { repository.load(today) }
+        val current = LocalDateTime.now()
+        today = current.toLocalDate()
+        nowTime = TimeOfDay(current.hour, current.minute)
+        load = withContext(Dispatchers.IO) { repository.load(today, nowTime) }
     }
 
     fun write(block: suspend () -> Unit) {
@@ -65,14 +80,35 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
             try {
                 block()
             } catch (e: Exception) {
-                error = e.message ?: "The change was not saved."
+                Log.w(TAG, "write failed: ${e.javaClass.simpleName}")
+                error = writeError(e)
             } finally {
                 busy = false
             }
         }
     }
 
-    fun begin(mode: Mode, name: String, tankNames: List<String?>, startDate: LocalDate) {
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
+    ) { uri ->
+        if (uri != null) {
+            write {
+                withContext(Dispatchers.IO) {
+                    val output = context.contentResolver.openOutputStream(uri)
+                        ?: throw IOException("The selected file could not be opened.")
+                    output.use { repository.exportTo(it) }
+                }
+            }
+        }
+    }
+
+    fun begin(
+        mode: Mode,
+        name: String,
+        tankNames: List<String?>,
+        startDate: LocalDate,
+        startTime: TimeOfDay?,
+    ) {
         write {
             val event = withContext(Dispatchers.IO) {
                 repository.setup(
@@ -82,6 +118,8 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                     date = startDate,
                     today = today,
                     ts = System.currentTimeMillis(),
+                    startTime = startTime,
+                    now = nowTime,
                 )
             }
             selectedId = event.vesselId
@@ -90,34 +128,41 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
         }
     }
 
-    fun record(tankId: Int, date: LocalDate) {
+    fun record(tankIds: List<Int>, date: LocalDate, time: TimeOfDay?, reason: String?) {
         val vessel = selectedVessel(load, selectedId) ?: return
         if (busy) return
         scope.launch {
             busy = true
             error = null
             try {
-                val event = withContext(Dispatchers.IO) {
-                    repository.slip(
+                val events = withContext(Dispatchers.IO) {
+                    repository.slipMany(
                         vesselId = vessel.vesselId,
-                        tankId = tankId,
+                        tankIds = tankIds,
                         date = date,
+                        time = time,
+                        reason = reason,
                         today = today,
+                        now = nowTime,
                         ts = System.currentTimeMillis(),
                     )
                 }
                 reload()
                 val state = (load as? RecordLoad.Ready)?.vessels
                     ?.firstOrNull { it.vesselId == vessel.vesselId }
-                val slip = state?.slips?.firstOrNull { it.id == event.id }
+                val ids = events.map { it.id }.toSet()
+                val slips = state?.slips
+                    ?.filter { it.id in ids }
+                    ?.sortedBy { it.chainIndex ?: 0 }
                 overlay = when {
-                    state == null || slip == null -> Overlay.None
-                    slip.alreadyDark -> Overlay.AlreadyDark(state, slip)
-                    else -> Overlay.Fall(state, slip)
+                    state == null || slips.isNullOrEmpty() -> Overlay.None
+                    slips.all { it.alreadyDark } -> Overlay.AlreadyDark(state, slips)
+                    else -> Overlay.Fall(state, slips)
                 }
             } catch (e: Exception) {
+                Log.w(TAG, "record failed: ${e.javaClass.simpleName}")
                 overlay = Overlay.None
-                error = e.message ?: "The change was not saved."
+                error = writeError(e)
             } finally {
                 busy = false
             }
@@ -134,6 +179,7 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                     date = today,
                     today = today,
                     ts = System.currentTimeMillis(),
+                    now = nowTime,
                 )
             }
             screen = SCREEN_HOME
@@ -145,6 +191,16 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
         overlay = Overlay.None
         write {
             withContext(Dispatchers.IO) { repository.deleteVessel(vesselId) }
+            selectedId = null
+            screen = SCREEN_HOME
+            reload()
+        }
+    }
+
+    fun deleteAll() {
+        overlay = Overlay.None
+        write {
+            withContext(Dispatchers.IO) { repository.deleteAll() }
             selectedId = null
             screen = SCREEN_HOME
             reload()
@@ -166,6 +222,7 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
     val actions = HomeActions(
         selectVessel = { selectedId = it },
         newVessel = { screen = SCREEN_SETUP },
+        exportRecord = { overlay = Overlay.ExportRecord },
         recordSlip = { overlay = Overlay.Choose },
         openChronicle = { screen = SCREEN_CHRONICLE },
         renameVessel = { screen = SCREEN_RENAME },
@@ -196,6 +253,7 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                     hasVessels = false,
                     busy = busy,
                     today = today,
+                    nowTime = nowTime,
                     onBegin = ::begin,
                     onCancel = {},
                     modifier = Modifier.fillMaxSize(),
@@ -205,6 +263,7 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                         hasVessels = current.vessels.isNotEmpty(),
                         busy = busy,
                         today = today,
+                        nowTime = nowTime,
                         onBegin = ::begin,
                         onCancel = { screen = SCREEN_HOME },
                         modifier = Modifier.fillMaxSize(),
@@ -233,11 +292,14 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                 }
                 is RecordLoad.ReadOnly -> ReadOnlyNotice(
                     schemaVersion = current.schemaVersion,
+                    onExport = { overlay = Overlay.ExportRecord },
+                    onDeleteAll = { overlay = Overlay.ConfirmDeleteAll },
                     modifier = Modifier.fillMaxSize(),
                 )
                 is RecordLoad.Corrupt -> CorruptNotice(
                     lineNumber = current.lineNumber,
-                    message = current.message,
+                    onExport = { overlay = Overlay.ExportRecord },
+                    onDeleteAll = { overlay = Overlay.ConfirmDeleteAll },
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -248,7 +310,9 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
             Overlay.Choose -> selected?.let { state ->
                 RecordSlipDialog(
                     state = state,
+                    events = (load as? RecordLoad.Ready)?.events.orEmpty(),
                     today = today,
+                    nowTime = nowTime,
                     busy = busy,
                     onDismiss = { overlay = Overlay.None },
                     onRecord = ::record,
@@ -256,12 +320,12 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
             }
             is Overlay.Fall -> FallDialog(
                 state = current.state,
-                slip = current.slip,
+                slips = current.slips,
                 onDismiss = { overlay = Overlay.None },
             )
             is Overlay.AlreadyDark -> AlreadyDarkDialog(
                 state = current.state,
-                slip = current.slip,
+                slips = current.slips,
                 onDismiss = { overlay = Overlay.None },
             )
             is Overlay.ConfirmDelete -> DeleteVesselDialog(
@@ -270,12 +334,30 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                 onDismiss = { overlay = Overlay.None },
                 onConfirm = { deleteVessel(current.vesselId) },
             )
+            Overlay.ConfirmDeleteAll -> DeleteEverythingDialog(
+                onDismiss = { overlay = Overlay.None },
+                onConfirm = { deleteAll() },
+            )
+            Overlay.ExportRecord -> ExportRecordDialog(
+                onDismiss = { overlay = Overlay.None },
+                onConfirm = {
+                    overlay = Overlay.None
+                    exportLauncher.launch("unhook-events.jsonl")
+                },
+            )
         }
 
         error?.let { message ->
             ErrorDialog(message = message, onDismiss = { error = null })
         }
     }
+}
+
+private fun writeError(e: Exception): String = when (e) {
+    is InvalidRecordException -> e.message ?: "The change was not saved."
+    is ReadOnlyLogException -> e.message ?: "The record is read-only."
+    is CorruptLogException -> "The record could not be read."
+    else -> "The change was not saved."
 }
 
 private fun selectedVessel(load: RecordLoad?, selectedId: String?): ReplayResult? {
@@ -287,7 +369,7 @@ private fun selectedVessel(load: RecordLoad?, selectedId: String?): ReplayResult
 @Composable
 private fun ErrorDialog(message: String, onDismiss: () -> Unit) {
     val palette = LocalUnhookPalette.current
-    AlertDialog(
+    UnhookDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
         title = {
@@ -316,13 +398,17 @@ private sealed interface Overlay {
 
     data object Choose : Overlay
 
-    data class Fall(val state: ReplayResult, val slip: SlipRecord) : Overlay
+    data class Fall(val state: ReplayResult, val slips: List<SlipRecord>) : Overlay
 
-    data class AlreadyDark(val state: ReplayResult, val slip: SlipRecord) : Overlay
+    data class AlreadyDark(val state: ReplayResult, val slips: List<SlipRecord>) : Overlay
 
     data class ConfirmDelete(
         val vesselId: String,
         val label: String,
         val isLast: Boolean,
     ) : Overlay
+
+    data object ConfirmDeleteAll : Overlay
+
+    data object ExportRecord : Overlay
 }

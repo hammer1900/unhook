@@ -10,17 +10,17 @@ An Android app that keeps one record for each habit you are stepping away from. 
 
 [**Install from Orion Store**](https://orionstore.pages.dev)
 · [latest APK](https://github.com/hammer1900/unhook/releases/latest)
-· Android 8.0+ · 8.6 MB · signed
+· Android 8.0+ · 8.7 MB · signed
 
 <p align="center">
-  <img src="docs/images/03-ninety-days.png" width="260" alt="A Sobriety vessel at champion: five tanks at 90 days, the crest ringed in gold.">
+  <img src="docs/images/03-ninety-days.png" width="260" alt="Stretch, a together vessel at champion: one tank at 95 days, the crest ringed in gold.">
 </p>
 
 ## What it looks like
 
 | A vessel | A slip | The chronicle |
 | --- | --- | --- |
-| <img src="docs/images/01-vessel.png" width="200" alt="A split vessel at knight"> | <img src="docs/images/02-slip.png" width="200" alt="The fall after a slip"> | <img src="docs/images/04-chronicle.png" width="200" alt="The chronicle"> |
+| <img src="docs/images/01-vessel.png" width="200" alt="Evening scroll, a split vessel at knight: four tanks at 55, 40, 22 and 10 days"> | <img src="docs/images/02-slip.png" width="200" alt="The fall after a slip on Work: knight to soldier, with the reason late night"> | <img src="docs/images/04-chronicle.png" width="200" alt="The Evening scroll chronicle with dates, times and reasons"> |
 
 ## The vessel
 
@@ -121,14 +121,14 @@ Android 8.0 or newer; no Play Store, no account.
 The release is signed by `CN=unhook`. Check the download against the SHA-256 published with it:
 
 ```sh
-sha256sum unhook-v0.2.1-release.apk
-# 3500148a95e8a2b97c4a1973ff1dbd10d5511e34d408729f058ca5b90aebc1c1
+sha256sum unhook-v0.3.0-release.apk
+# ca1f492cda85ece548b7ab61148b886a95d512da2c17f72d4fa807d315becdfa
 ```
 
 With the Android SDK build tools you can also check the certificate:
 
 ```sh
-apksigner verify --print-certs unhook-v0.2.1-release.apk
+apksigner verify --print-certs unhook-v0.3.0-release.apk
 # Signer #1 certificate DN: CN=unhook, OU=Android, O=hammer1900
 ```
 
@@ -155,6 +155,6 @@ for Android that shows where the storage went.
 
 ## Status
 
-Version 0.2.1 is on GitHub. The package id is `io.github.hammer1900.unhook`. The licence is GPL-3.0-or-later; see [`LICENSE`](LICENSE).
+Version 0.3.0 is on GitHub. The package id is `io.github.hammer1900.unhook`. The licence is GPL-3.0-or-later; see [`LICENSE`](LICENSE).
 
 The app is a record, not medical advice. It does not treat, cure or prescribe.

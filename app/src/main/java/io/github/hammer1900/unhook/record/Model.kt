@@ -84,6 +84,67 @@ fun daysBetween(anchor: LocalDate, date: LocalDate): Int =
         .coerceIn(0L, Int.MAX_VALUE.toLong())
         .toInt()
 
+/**
+ * Civil time of day, stored as payload only. No zone and no DST. A rough minute is quantized
+ * to a 5-minute bucket by the UI; the model accepts any valid minute.
+ */
+data class TimeOfDay(val hour: Int, val minute: Int) {
+    init {
+        require(hour in 0..MAX_HOUR) { "An hour must be 0..$MAX_HOUR." }
+        require(minute in 0..MAX_MINUTE) { "A minute must be 0..$MAX_MINUTE." }
+    }
+
+    val minuteOfDay: Int get() = hour * MINUTES_PER_HOUR + minute
+}
+
+const val MAX_HOUR = 23
+const val MAX_MINUTE = 59
+const val MINUTES_PER_HOUR = 60
+const val MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR
+
+/** True only when [date] is today and a timed value is later than the UI's current time. */
+fun isFutureTime(date: LocalDate, time: TimeOfDay?, today: LocalDate, now: TimeOfDay?): Boolean {
+    if (date != today || time == null || now == null) return false
+    return time.minuteOfDay > now.minuteOfDay
+}
+
+/**
+ * Days from an anchor to an as-of end. With a time at both ends, count nominal civil minutes
+ * (no zone, no DST) in 24-hour spans, clamped at 0. Otherwise fall back to whole calendar days.
+ * 23:50 -> 00:10 is 0 days; Monday 15:00 -> Tuesday 15:00 is 1 day.
+ */
+fun daysBetween(
+    anchor: LocalDate,
+    anchorTime: TimeOfDay?,
+    asOf: LocalDate,
+    asOfTime: TimeOfDay?,
+): Int {
+    if (anchorTime == null || asOfTime == null) return daysBetween(anchor, asOf)
+    val nominalMinutes = ChronoUnit.DAYS.between(anchor, asOf) * MINUTES_PER_DAY +
+        (asOfTime.minuteOfDay - anchorTime.minuteOfDay).toLong()
+    val days = Math.floorDiv(nominalMinutes, MINUTES_PER_DAY.toLong())
+    return days.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+}
+
+const val MAX_REASON_CODE_POINTS = 120
+
+/** Trim a reason and collapse whitespace/newlines to single spaces. */
+fun normalizeReason(raw: String): String = raw.trim().replace(Regex("\\s+"), " ")
+
+/**
+ * A reason as written: trimmed and whitespace-collapsed, or null when absent/blank. Length is
+ * checked separately so a blank input can be omitted while an over-long present one fails closed.
+ */
+fun normalizedReasonOrNull(raw: String?): String? {
+    if (raw == null) return null
+    val normalized = normalizeReason(raw)
+    return normalized.takeIf { it.isNotEmpty() }
+}
+
+/** A present normalized reason is valid at 1–120 Unicode code points. */
+fun isReasonWithinLimit(normalized: String): Boolean =
+    normalized.codePointCount(0, normalized.length) <= MAX_REASON_CODE_POINTS
+
 fun meanOf(days: List<Int>): Double =
     if (days.isEmpty()) 0.0 else days.sum().toDouble() / days.size
 

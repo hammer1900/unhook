@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
@@ -138,9 +140,11 @@ fun HomeScreen(
     }
 }
 
+@Suppress("LongParameterList")
 class HomeActions(
     val selectVessel: (String) -> Unit,
     val newVessel: () -> Unit,
+    val exportRecord: () -> Unit,
     val recordSlip: () -> Unit,
     val openChronicle: () -> Unit,
     val renameVessel: () -> Unit,
@@ -158,10 +162,10 @@ private fun HabitNameSwitcher(
     val palette = LocalUnhookPalette.current
     var open by remember { mutableStateOf(false) }
 
-    Box {
+    BoxWithConstraints {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .widthIn(max = maxWidth)
                 .heightIn(min = 48.dp)
                 .semantics { contentDescription = "Switch vessel" }
                 .clickable(role = Role.Button, onClickLabel = "Switch vessel") { open = true },
@@ -236,6 +240,14 @@ private fun HabitNameSwitcher(
                 onClick = {
                     open = false
                     actions.newVessel()
+                },
+            )
+            MenuRow(
+                label = "Export record",
+                selected = false,
+                onClick = {
+                    open = false
+                    actions.exportRecord()
                 },
             )
             HorizontalDivider(

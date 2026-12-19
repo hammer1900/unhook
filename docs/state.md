@@ -1,6 +1,6 @@
 # unhook — state
 
-Last verified 2026-12-07. This is the public resumption point; private details
+Last verified 2026-12-19 (0.3.0 working draft; all non-phone release checks done; phone passes pending; not released). This is the public resumption point; private details
 stay out of this repository.
 
 ## What it is
@@ -18,20 +18,30 @@ ADR 0009; visual proof is the phone (ADR 0010); the graphite/daylight, dark-only
 identity and the drawn-down mark are ADR 0011; per-vessel delete, the
 last-vessel delete-everything and the existing-progress start date are ADR 0012;
 the seal's within-rank light is ADR 0013; the 90-day cell glass and ladder are
-ADR 0014; the habit rename is ADR 0015.
+ADR 0014; the habit rename is ADR 0015; linked slips are ADR 0016; schema v3
+time, reason and migration are ADR 0017.
 
 ## Status
 
-**v2 implemented.** The scaffold, event log, codec, replay, rank, vessel
-geometry, Home, Setup, the slip/fall flow and the Chronicle exist. The v1 log
-migrates. The previews remain; visual proof is the phone. The identity is fixed
-as **unhook**: dark-only, graphite/daylight, the 90-day cell glass, the
-full-width shelf layout, the 56dp clock-arm seal and the drawn-down three-tank
-launcher. The green palette,
-the paper-page refinement and the ink/lamplight palette were rejected.
-Per-vessel delete, the existing-progress start date and the habit/tank rename are
-built; the last-vessel delete empties the record after a typed confirmation.
-About/export and time-of-day are not built. 0.2.1 is tagged and released.
+**0.2.1 is the latest published release.** **0.3.0 (schema v3) is implemented
+in the working tree, owner-signed 2026-12-19 for tag/push/release.** Non-phone
+release verification was completed 2026-12-19 (signed artifact, emulator smoke
+API 26/33/35/36, canaries, fixtures/install-over, store captures, release
+record); final-artifact phone smoke, the physical-phone gesture-nav/inset pass
+and final-tree v4/corrupt notice checks also ran on the TECNO 2026-12-19. The
+first complete physical-phone **TalkBack** pass is deferred by owner decision
+2026-12-19 until after new updates; it remains baseline debt (no accessibility
+claim).
+
+0.3.0 adds optional time of day, linked slips (ADR 0016), an optional slip
+reason — never required; an empty box omits the field — with the
+backdated-preview fix (ADR 0017), Export record reachable from the switcher and
+the delete-everything escape path on read-only and corrupt notices, an
+IME-safe dialog shell, and the UI fixes listed under Built. Schema v3; v1/v2 known events migrate to v3 on the
+next save; a v4 line freezes the whole file read-only. The previous identity
+work (graphite/daylight, 90-day glass, clock-arm seal, per-vessel delete,
+existing-progress start date, habit/tank rename and 0.2.1's record) is
+unchanged. About/export-crisis/feedback and the opt-in app lock remain 0.4.0.
 
 | | |
 |---|---|
@@ -40,10 +50,10 @@ About/export and time-of-day are not built. 0.2.1 is tagged and released.
 | Repository | `hammer1900/unhook` |
 | Licence | GPL-3.0-or-later |
 | minSdk / target / compile | 26 / 36 / 36 |
-| Version | `0.2.1`, versionCode 3, tagged `v0.2.1`; GitHub release live |
-| Schema | v2; v1 migrates on read; future v3 is read-only |
+| Version | working draft `0.3.0`, versionCode 4, not tagged/released; latest published `0.2.1` (versionCode 3) |
+| Schema | v3; v1/v2 migrate on save; future v4 is read-only |
 | Base | `cortinico/kotlin-android-template` @ `8270dd1…` |
-| Tests | 136 JVM tests; 7 buildSrc gate tests |
+| Tests | 172 JVM tests; 7 buildSrc gate tests |
 
 ## Device coverage and assurance policy (2026-12-17)
 
@@ -63,29 +73,85 @@ target, plus the 320dp/200% 10-tank six-digit canary on API 26 and 35, 800 dp
 landscape, one rotation and one force-stop/relaunch. One dated record per tag or
 store update is written to `docs/releases/vX.Y.Z.md` before tagging.
 
-Emulator evidence so far (2026-12-17):
-- API 26 default image: Setup → Home → empty Chronicle → Record slip → Are you
-  sure? → Fall receipt → Done → Rename; 411dp/1.0 and 320dp/200% 10-tank canary
-  (found the six-digit clip). System bars/insets OK.
-- API 30 default image: boots and renders; flow not yet run.
-- API 35 default image: boots and renders Setup and seeded Home at 411dp with
-  status/nav insets (63/126 px); the 320dp/200% canary was not completed in the
-  first session (software-rendered emulator ANR'd under the override).
-- API 33, 36 default images installed; not yet run.
+Emulator evidence so far:
+- 2026-12-17 API 26 default image: Setup → Home → empty Chronicle → Record slip
+  → Are you sure? → Fall receipt → Done → Rename; 411dp/1.0 and 320dp/200%
+  10-tank canary (found the six-digit clip). System bars/insets OK.
+- 2026-12-17 API 30 default image: boots and renders; flow not yet run.
+- 2026-12-18 API 35 default image
+  (`Android/sdk_phone64_x86_64/emu64x:15/AE3A.240806.019/12368160:userdebug/test-keys`),
+  320dp (1080×1920, density 540) at 200%: Ledger 10-tank six-digit 100000 count
+  visible; Record dialog on Ledger with 10 tanks, reason focused and AOSP
+  keyboard open keeps both Cancel and Record the slip above the IME (compact
+  dialog layout); Confirm, Reason, Yes/No, receipt Done and Chronicle reason
+  content reachable by scrolling; screenshot
+  `design/local/screens/030-phone/56-emu35-320-200-ledger-kb.png` and Ledger
+  home `50-emu35-320-200-ledger.png`. API 35 1.0 emulator keyboard pass not
+  completed (emulator exited during final 1.0 setup).
+- 2026-12-18 API 26 default image
+  (`Android/sdk_phone_x86_64/generic_x86_64:8.0.0/OSR1.180418.004/4931640:userdebug/test-keys`),
+  320dp/200%: Ledger 10-tank six-digit count visible; AOSP keyboard Record
+  dialog with reason focused keeps Cancel / Record the slip above the IME at
+  both 1.0 and 2.0; screenshots `54-emu26-320-200-ledger.png` and
+  `55-emu26-320-200-ledger-kb.png`.
+- API 33 and 36 default images installed; full release smoke not yet run.
+- 2026-12-18 physical phone, TECNO KJ6 (Android 13 / API 33, 360×820, dark,
+  gesture nav, generated demo log only, real log restored byte-for-byte): this
+  was run on the build before the final compact-padding refinement of the same
+  dialog shell (normal-height layout values unchanged); the phone later went
+  offline before the final re-smoke. Gboard at 1.0 and 2.0 on Record
+  single/linked with reason focused, Rename, DeleteEverythingDialog,
+  DeleteVesselDialog and TimePicker; actions stay above the keyboard;
+  optional-reason empty/present flow, Confirm/receipt/Chronicle omit/show
+  Reason, linked flow, v4/corrupt notices, Export record picker cancel and
+  Delete everything dialog; screenshots 40–47 in
+  `design/local/screens/030-phone/`. TalkBack still never verified; physical
+  gesture-nav/inset API 35/36 pass still owed.
+- 2026-12-19 non-phone release verification: signed release artifact
+  `unhook-v0.3.0-release.apk` SHA-256 `ca1f492c…dfa`, 8,653,553 bytes, cert
+  matches 0.2.1 (`992a2ab9…`), `allowBackup=false`, no `INTERNET`, only the
+  AndroidX signature permission; full record in
+  [`releases/v0.3.0.md`](releases/v0.3.0.md). API 26 final artifact: split
+  flow, notices, 320dp/200% canary, API 26 Rename keyboard fix
+  (`windowSoftInputMode=adjustResize`); API 33: split flow, notices, exact
+  published 0.2.1 install-over with seeded v1/v2/v3 fixtures; API 35: split
+  flow, 320dp/200% canary, 800dp landscape, mid-flow rotation; API 36: split +
+  together flows, final-artifact store captures. Phone was offline; final
+  phone smoke/TalkBack/gesture-nav passes remain owed. Store screenshots
+  refreshed from neutral demo data (1080×1731, status/nav cropped) in
+  `docs/images/` + `fastlane/`; changelog 4 and release notes drafted.
+- 2026-12-19 physical phone final-artifact smoke and gesture-nav/inset pass,
+  TECNO KJ6 (API 33, 360×820, gesture nav), signed release artifact
+  `ca1f492c…dfa` verified on device, neutral demo data only, real log backed
+  up and restored byte-for-byte (`0485d3d3…0db5`): split 2-tank setup, empty
+  reason flow, time+reason flow (future time refused, Gboard dialog above IME),
+  already-empty flow, switcher (Rename, New vessel, Export picker cancel,
+  per-vessel delete, last-vessel typed delete), linked slips with Move
+  down/up and same-day reason, Together cliff setup + receipt, force-stop
+  relaunch kept the log, Chronicle rows/average, edge-back and home gestures.
+  TalkBack was only briefly probed (initial focus on Setup title and Home
+  switcher row); traversal via injected swipes stalled, so the full TalkBack
+  pass is still owed. Phone state restored (original debug APK, accessibility
+  services, touch exploration 0, colour-correction shortcut, font scale, nav
+  mode); screenshots 70–102 in `design/local/screens/030-phone/`.
+- 2026-12-19 final-tree v4/corrupt notice checks on the phone (debug build from
+  the working tree, fixtures injected with `run-as`; release builds are not
+  debuggable, documented limitation): v4 `READ ONLY` notice with schema v4
+  body, Export record dialog → system picker cancel left fixture unchanged,
+  typed-`DELETE` Delete everything emptied the file and returned to empty
+  Setup; corrupt `UNREADABLE` notice with `Line 2 could not be read. The
+  record is unchanged.` (no raw parser text), Keep left fixture unchanged,
+  typed `DELETE` emptied the file and returned to empty Setup. Screenshots
+  103–107. Real log restored byte-for-byte and original debug APK reinstalled.
 
-Phone evidence: TECNO KJ6, Android 13 / API 33, 360×820, dark, gesture nav (last
-pass 2026-12-12, generated log only). Phone-only baseline debt, dated today:
-- Re-check the five Home states at default text, Rename with keyboard at 200%,
-  the seal banneret 1/45 step, the fall dialog, Setup How it works and both
-  delete dialogs on a real phone.
-- TalkBack — never verified on any device (phone or emulator). Baseline debt;
-  any semantics/labels change blocks release until a first pass exists.
-- OEM keyboards / IME resize and pan — never verified (AOSP emulator keyboard
-  pass is required by the policy, not a substitute for Gboard/phone).
-- Physical phone edge-to-edge on Android 15/16 — never verified; emulator
-  35/36 insets are in the release smoke.
-- ADR 0010 manual phone visual matrix / ADR 0004 device screenshot pass — last
-  partial 2026-12-12; full pass not done.
+Phone-only baseline debt:
+- First complete **TalkBack** pass over switcher, ordered picker, time/reason
+  fields, confirmations, receipts, notices and delete — never verified on any
+  device (brief 2026-12-19 initial-focus probe only). Owner decision
+  2026-12-19: full TalkBack pass deferred until after new updates; still
+  baseline debt, no listing claims accessibility.
+- OEM keyboards other than Gboard; ADR 0010 manual visual matrix; store
+  screenshots refresh with neutral demo reasons/times/chains.
 
 Accepted gaps by policy: API 27–32 and 34 are not separately tested; 360/411/
 480 dp, font 1.5, tablet portrait, multi-window and RTL/Arabic locales are not
@@ -103,24 +169,32 @@ owner re-acceptance.
   Lora and Raleway are bundled (SIL OFL 1.1, `res/font` and `assets/licenses`).
 - One runtime third-party dependency: `kotlinx-serialization-json` 1.13.0. The
   test-only JUnit dependency remains.
-- `record/`: `Event`/`EventData` (v2 setup with a habit name), the `Rank` ladder,
-  `EventCodec` (v1 migration, mixed versions, unknown kinds verbatim), the
-  atomic `EventLogFile`, `Replay.deriveAll` (grouped by vessel), the
-  `RecordRepository` (setup appends; every operation takes a `vesselId`) and
-  `AverageDaysHeld`.
+- `record/`: `Event`/`EventData` (v3 setup/slip with optional time, optional
+  slip reason, chainId/chainIndex), the `Rank` ladder, `EventCodec` (v1/v2→v3
+  migration, mixed versions, unknown kinds verbatim, strict v3 validation), the atomic
+  `EventLogFile`, `Replay.deriveAll` (grouped by vessel; time-aware nominal day
+  counts), `Replay.previewSlips`, `chronicleGroups`, the `RecordRepository`
+  (single and atomic linked-slip batch append, preview, setup/rename/undo,
+  export/delete) and `AverageDaysHeld` (per slip).
 - `vessel/`: pure `VesselGeometry`, display names with duplicate ordinals and the
   accessible summary.
 - `ui/`: near-black page, bundled Lora/Raleway, 90-day cell glass with a terminal
   nub and day counts above, component names below, the clock-arm seal, Home
   (name/rank on the page, one full-width graphite shelf with the Chronicle row
-  and the filled action), names-only switcher, Rename, Setup (line fields, mode
-  group, 2–10, neutral 4+ line, together confirmation, the How it works dialog),
-  Record/Fall/AlreadyDark dialogs, the Chronicle date rail and the average days
-  held line, notices, previews. The seal is a graphite plate with a
-  plain ring, seven radial clock arms and an interior light at the mean's
-  position inside the rank. The launcher is the separate drawn-down three-tank
-  mark. The tank glass is the absolute record; the seal is the rank position.
-  The app is dark-only and does not read the system light theme.
+  and the filled action), names-only switcher with the click target limited to
+  name + chevron, Rename, Setup (line fields, mode group, 2–10, neutral 4+ line,
+  together confirmation, optional time row, How it works dialog), Record/Fall/
+  AlreadyDark dialogs (ordered linked-tank picker, optional time, reason field,
+  chain summary receipt, Before → Now order), the Chronicle with linked-slip
+  groups, time and reason, the average days held line, read-only/corrupt notices
+  with Export record and Delete everything, Export/DeleteEverything dialogs,
+  previews. Notice pages apply status/navigation insets; form dividers and
+  headings are unified; placeholders use full muted contrast; error copy is
+  plain (raw parser text never shown). The seal is a graphite plate with a plain
+  ring, seven radial clock arms and an interior light at the mean's position
+  inside the rank. The launcher is the separate drawn-down three-tank mark. The
+  tank glass is the absolute record; the seal is the rank position. The app is
+  dark-only and does not read the system light theme.
 - Edge-to-edge: `enableEdgeToEdge`, dark status/navigation bars, the shelf below
   them, navigation-bar and IME padding. The merged-manifest gate still runs on
   `check` and `assemble`.
@@ -182,24 +256,51 @@ means.
 - **The rank is the average of all tanks.** The three-tank promise is labelled;
   the uneven examples are three-tank examples.
 - **The floor clamps.** No debt, scar, cooldown or hidden counter.
-- **v2 is the current schema.** Known v1 events are rewritten as v2 on save;
-  unknown v1 lines stay byte-for-byte at v1; a v3 line freezes the whole file
-  read-only. `seq` is global; replay groups by vessel and sorts by date/seq/id.
-- **The Chronicle is derived** per vessel, newest first. A late slip recomputes
-  it; an undone slip disappears.
+- **v3 is the current schema.** Known v1/v2 events are rewritten as v3 on save
+  with new fields absent; unknown kinds stay byte-for-byte at their version; a
+  v4 line freezes the whole file read-only. `seq` is global; replay groups by
+  vessel and sorts by `(localDate, seq, id)`; time is payload only and never a
+  sort key.
+- **The Chronicle is derived** per vessel, oldest replay order reversed into
+  newest-first groups. Rows of a linked chain stay together in chain-index order
+  under one marker. A late slip recomputes it; an undone slip disappears.
 - **The 4+ line is arithmetic.** “Each one is a smaller part of the rank.” No
   nudge, no block; it is neutral ink, not an error.
 - **The glass is an absolute 90-day scale**, not the fullest tank. A 30-day tank
   is a third, 60 is two thirds, 90 is full; the day count continues above 90.
   There is no average line or tag; the mean appears once in the rank line.
-- **A time is optional, and only then does it drive the day count.** A slip or a
-  start may carry an hour and a rough minute. Elapsed time is used only when both
-  ends of the span have one; otherwise whole calendar days, which is v2's rule.
-  v1/v2 events are never backfilled with midnight, so no existing day count moves.
+- **Time of day is optional and civil/nominal.** A slip or a new vessel's start
+  may carry an optional hour and a 5-minute-stepped minute. When both ends of a
+  span have a time, days = max(0, floor((dateDiff×1440 + minuteDiff)/1440));
+  when either end is untimed, whole calendar days apply. No zone or DST is
+  stored or read; 23:50→00:10 is 0 days. Existing vessels keep day-only anchors;
+  v1/v2 events are never backfilled. The UI passes date + current time; the core
+  never reads a clock.
+- **A slip reason is optional and never blocks recording.** Empty or
+  whitespace-only input records as no reason and omits the `reason` field
+  (never `""`). A present reason is trimmed, whitespace collapsed to single
+  spaces, 1–120 code points, emoji allowed, immutable once written. Shown on
+  confirmation, receipt and Chronicle only when present (the “Reason:” line is
+  omitted otherwise). A blank-present or over-long present reason fails closed;
+  historical/migrated slips may omit it. The form label is “Reason” with an
+  empty placeholder and no helper line; it never says “optional”.
+- **Linked slips share one occasion.** Two or more ordered tanks in one flow
+  share a `chainId`, `chainIndex`, date, optional time and reason copied into
+  each slip; no chain event kind and no stored chain size. The single atomic
+  save writes all N slips. One summary receipt; per-slip rows in the Chronicle;
+  no chain-level undo; Together never links. `relapse` stays out of UI copy.
 - **Average days held is the average run, not the average gap.** Sum the days each
   slip ended and divide by the slip count; an already-dark slip adds 0. Over all
-  time. Undone slips do not count. The label says "held" because the number is the
-  tank's run, not the gap between slips; the word is not "relapse".
+  time. Undone slips do not count. A linked occasion counts each slip. The label
+  says "held" because the number is the tank's run, not the gap between slips;
+  the word is not "relapse".
+- **Export record is available normally in 0.3.0.** The switcher menu exposes
+  Export record in the normal app; read-only and corrupt notices keep Export
+  record and Delete everything (raw bytes via system document picker; includes
+  reasons; not a backup, no import; typed `DELETE` no-load empty write). Full
+  About/crisis/feedback/app lock stay 0.4.0. Owner decision 2026-12-18:
+  downgrading after a v3 write is out of scope; no warning or manual downgrade
+  check is required.
 - **The ladder is frozen.** Ranks are derived, so retuning a threshold would
   rewrite every past title and the whole Chronicle. Not retuned in the 0.2.x
   line or 0.3.0; the 45–90 banneret gap stays.
@@ -273,167 +374,99 @@ means.
   continues above 90; Setup's How it works explains the model and the cap. The
   seven etched ticks stay; the
   launcher and crest are unchanged (ADR 0014).
+- **0.3.0 working draft (not released).** Schema v3 with optional `time` on
+  setup and slip, optional normalized `reason` on new slips (empty/whitespace
+  omitted, never `""`), and `chainId` + `chainIndex` on linked slips (ADR 0016,
+  ADR 0017). Nominal-minute day counts
+  when both ends are timed, calendar fallback otherwise; no midnight backfill;
+  replay sort unchanged; UI passes date/current time to the clock-free core.
+  Linked flow records 1–10 ordered tanks atomically with one confirmation, one
+  summary receipt, grouped Chronicle rows and per-slip average; Together never
+  links; no in-app undo. Backdated preview now replays to the chosen date/time
+  and equals post-write replay. Read-only/corrupt notices gain Export record and
+  typed-`DELETE` Delete everything; full About remains 0.4.0. UI pass: notice
+  insets and plain error copy, IME-safe dialog shell (content/actions stay above
+  the keyboard), switcher hit target limited to name + chevron, placeholder
+  contrast, form divider/heading unification, Before → Now receipt order,
+  minimal time/linked/reason copy. Reason is optional; empty box omits the field,
+  label “Reason” with empty placeholder and no helper line. Version bumped to
+  0.3.0/4 in the working tree; no tag, push or release.
 
-## Known defects
+## Known defects and open verification
 
-- **Six-digit day count clipped at 320dp/200%** (reopened 2026-12-17). The
-  2026-12-12 TECNO "fixed" claim was withdrawn: the clip reproduced on the API
-  26 default emulator with a 10-tank split and 100000 days (`10000` shown). The
-  fit assumed 0.55em per digit; Lora Medium (wght 500) advances are up to
-  0.626em for `0`. Source fix landed 2026-12-17 (`DIGIT_WIDTH_EM = 0.65`,
-  floor 6sp base; JVM test updated, 136 JVM tests) and is verified on API 26 at
-  320dp/200% (all six digits visible). Still open under the Assurance policy
-  until the same canary is captured on API 35.
-- **A backdated slip is confirmed with today's numbers** (found 2026-12-12 on
-  0.2.1). Record a slip lets the date step back to any day since the start, but
-  the confirmation is computed from the current state: the tank's run today and
-  the rank today. `previewSlip(state, tankId)` takes no date
-  (`record/SlipPreview.kt:16–25`, called at `ui/RecordSlipDialog.kt:62`). With
-  12 days held today, a slip backdated to 6 December still says "It held 12 days
-  on 6 Dec." and shows today's rank pair. Replay then writes the slip with the
-  days actually held at 6 December, so the fall receipt and the Chronicle can
-  contradict the question the user just answered. The picker's per-tank "N days"
-  is current-state too. Fix: derive the preview at `draft.date` — the run length
-  from the tank's anchor on or before that date, and the ranks from the vessel
-  replayed to that date — and add a JVM test for a backdated slip. Scheduled into
-  0.3.0 on 2026-12-13 (Next item 1).
+- **Six-digit day count at 320dp/200%** (fix verified 2026-12-18 on API 26 and
+  API 35 default emulator images, screenshots 54 and 50). The 10-tank 200%
+  vessel still compresses the glasses to slivers; that layout redesign is
+  deferred.
+- **Dialog keyboard coverage** (fixed 2026-12-18). The new `UnhookDialog` shell
+  consumes safe-drawing/IME insets and uses compact padding when the available
+  height is tight; Gboard on the TECNO at 1.0/2.0 and AOSP keyboard on API 26
+  (1.0/2.0) and API 35 (2.0) keep dialog actions above the IME. Physical-phone
+  TalkBack and the physical gesture-nav/inset pass still block release; the
+  draft stays held, not tagged and not released.
 
-## Not started
-- **Time of day.** Decided 2026-12-12; not built. An optional hour and rough
-  minute on a slip or a start. Elapsed-time day counts only when both ends have
-  a time; otherwise whole calendar days. No midnight backfill. Schema v3, which
-  makes older builds read-only for the whole file. The rank stays daily; glass
-  motion is parked with the continuous fill.
-- **About / settings:** export (a file, not a backup; no import), delete
-  everything with a typed confirmation and a read-only path, crisis resources,
-  privacy, licence, version.
-- **Phone-only pass (baseline debt, see Device coverage above).** Setup/Chronicle
-  phone shots, the five Home states, Rename with keyboard at 200%, seal banneret
-  step, fall dialog, delete dialogs, TalkBack, physical phone edge-to-edge on
-  API 35/36, OEM keyboards and the ADR 0004/0010 manual visual pass. Under the
-  Assurance policy these do not block unrelated changes, but a change touching
-  insets, keyboard/IME or accessibility blocks until a real pass exists.
-- **Release signing.** `~/.android/unhook.jks` and
-  `~/.android/unhook-signing.properties` exist (chmod 600). Back them up; never
-  commit or export them. The release package id is `io.github.hammer1900.unhook`.
-- **GitHub source repo is public.** The Orion JSON (`docs/orion-submission.json`),
-  the 512 icon and the F-Droid metadata (title, descriptions, icon, changelog)
-  are prepared; six store screenshots are captured with the status bar cropped.
-  The Orion submission is approved: #4266, generated by the Orion Store app on
-  2026-12-08, closed the same day with the `approved` label and live in the
-  catalogue. The earlier manual #4226 is closed as superseded. The README now
-  points a stranger at Orion Store first and the release second (2026-12-14).
-- **A chained relapse (requested 2026-12-13, corrected the same day).** The tanks
-  are genuinely separate behaviours, and one occasion can set off several of them
-  in sequence: one tank at 23:00, the next a minute later, the third after that;
-  often only one of them happens. Each is a real slip on its own tank and stays
-  recorded as one — the rank after each is the actual mean of the tanks left, and
-  each tank keeps its own days held. What is missing is the link and the order,
-  not a merged event: three slips at one date currently read as three unrelated
-  slips, and neither the Chronicle nor the fall can say this was a single
-  relapse. Wanted: a chain id on the slips plus a position in the chain, and a
-  Chronicle and fall that read them as one occasion in sequence. Open: the id's
-  shape (a shared `chainId` with `chainIndex`, or each slip pointing at the
-  previous one); recording one occasion in one flow — pick the tanks in order,
-  one confirmation, N appends — while still writing N slips; whether the receipt
-  is per slip or one summary across the chain; whether “Average days held” counts
-  each slip (three tanks each lost a run) or the chain once; undoing a chain
-  (per-slip `slipUndone` already works, a chain-level undo is a convenience); and
-  the clock — 0.3.0's time is an hour and a rough minute, which cannot order
-  slips seconds apart, so the order has to be the chain position, or v3 needs a
-  finer field. An older build reads a slip carrying an unknown chain key as a
-  plain slip: the link is lost but the slip and the rank are not, unlike a new
-  kind, which that build keeps verbatim and never replays. The same rewrite
-  caveat as the slip reason applies — an older build drops the key if it saves
-  the file — so the link is best landed with v3 rather than at v2.
-  **Scheduled into 0.3.0 on 2026-12-13** (Next item 1); grills and ADR 0016 are
-  owed before code, since it changes the slip payload and how the Chronicle and
-  fall read a group.
-- **Import, encryption, app lock.**
+## Not started / held
+
+- **Full About / settings (0.4.0).** Crisis resources (only once the locale is
+  picked), feedback `mailto:`, privacy, licence, version, full export/delete
+  surface. 0.3.0 ships the normal-switcher Export record entry plus
+  typed-`DELETE` Delete everything on read-only and corrupt notices.
+- **App lock (0.4.0).** Opt-in PIN/biometric gate; mechanism undecided, needs
+  its own ADR. No encryption; the log stays plain text. Recents thumbnail /
+  `FLAG_SECURE` trade-off and store screenshots must be settled before it ships.
+- **Phone-only pass.** TalkBack (never verified on any device; full pass
+  deferred by owner 2026-12-19 until after new updates), emulator/OEM keyboard
+  checks at 200%, ADR 0010 manual phone visual matrix, store screenshot refresh
+  with neutral demo reasons/times/chains. Final-artifact smoke, gesture-nav/
+  inset pass and final-tree notice checks ran on the API 33 phone 2026-12-19.
+- **Release and store.** Owner sign-off given 2026-12-19 for 0.3.0
+  tag/push/release; release record `docs/releases/v0.3.0.md` is in the working
+  tree; release signing keys exist at `~/.android/unhook.jks` /
+  `unhook-signing.properties` (chmod 600, never commit). Orion submission/update
+  still requires an explicit ask. Owner decision 2026-12-18: a downgrade to
+  0.2.1 is out of scope; no release-note warning is needed.
+- **Languages / i18n.** Copy is still inline; extraction, key-parity test,
+  plural audit and the locale order are pending. All new 0.3.0 copy is inline
+  too.
+- **Import, encryption, overflow reserve.** Imports do not exist; the above-90
+  reserve stays parked. F-Droid waits for public history.
 
 ## Next
 
-Releases: **0.2.1 is the record** (released); **0.3.0 is the times and the
-links** (schema v3: time of day, the chained-relapse link, the slip reason, and
-the backdated-slip fix); **0.4.0 is the exit and the lock** (About: export,
-delete-everything, crisis, feedback; plus the opt-in app lock). One tag and one
-phone pass each.
+Releases: **0.2.1 is the latest published**; **0.3.0 is the times and the links**
+— implemented in the working tree as schema v3 with time of day, linked slips,
+optional reason, backdated-preview fix, minimal escape path and the UI pass;
+owner-signed 2026-12-19 for tag/push/release, with the full physical-phone
+TalkBack pass deferred until after new updates. **0.4.0 is the exit and the
+lock** — full About (export/crisis/feedback/privacy/licence/version) and the
+opt-in app lock.
 
-1. **Time of day, schema v3 (0.3.0).** A slip or a start may carry an hour and a rough
-   minute; the time is optional and a day alone still records. Days count elapsed
-   time only when both ends of the span have a time (Monday 15:00 to Tuesday
-   15:00 is 1 day; 23:50 to 00:10 is 0); when either end has none, they fall back
-   to whole calendar days, as v2 does today. No midnight backfill: v1/v2 events
-   keep their date and their day counts do not move. The tank glass stays on
-   whole days; the continuous fill is a separate visual job, not part of v3.
-   **Also in 0.3.0** (added 2026-12-13), all riding the same schema break, because
-   an older build reads a v3 file read-only and so cannot lose a field it does not
-   know:
-   - **The chained-relapse link.** A `chainId` and a position on each slip of one
-     occasion; the slips stay separate, as the model requires (see Not started).
-     Grills and ADR 0016 are owed before code.
-   - **The slip reason.** Trimmed-empty refused, shown in the Chronicle row and on
-     the fall receipt. A v3 field rather than the append-only line, because the
-     break is already paid for.
-   - **The backdated-slip fix.** The confirmation derives the run and the ranks at
-     the chosen date, not today (see Known defects), with a JVM test.
-   This makes 0.3.0 four jobs, not one, and a wider phone pass. If the chain is
-   not ready, it moves to 0.3.1 rather than holding the time work.
-2. **About (0.4.0).** Export through the system file picker (raw bytes; not a
-   backup, no import), delete-everything with the word `DELETE`, crisis resources
-   only once the locale is picked, privacy, licence, version. Reachable from the
-   switcher, the read-only notice and the corrupt notice. See
-   [`brief-0.4.0.md`](brief-0.4.0.md).
-3. **Feedback (0.4.0).** One row in About; an empty `mailto:` draft, no prefill,
-   no transport, a copyable address when no mail app exists.
-4. **App lock (0.4.0).** A PIN or biometric gate before the record opens; opt-in,
-   off by default. Scheduled into 0.4.0 on 2026-12-13, mechanism deliberately
-   undecided: it is settled in the grills, not here. The three candidates are
-   `androidx.biometric` with a device-credential fallback (new runtime dependency
-   and `USE_BIOMETRIC`), the platform device-credential intent (no permission, no
-   dependency, no biometric-only path), and an in-app PIN (no permission, custom
-   auth, a forgot-PIN story). It reverses the original brief's no-app-lock
-   exclusion, so it needs its own ADR. Without file encryption it is a hand-over
-   gate, not secrecy: the log stays plain text and export stays raw. Open:
-   relock timing, the recents thumbnail (`FLAG_SECURE` also blanks `adb
-   screencap`, which is this repo's only visual proof path, so the store shots
-   must be captured before the lock ships or from a build without it), and where
-   the toggle lives before About exists — though About now lands in the same
-   release, so the toggle can sit there.
-5. **Mandatory slip reason (now 0.3.0).** Moved into the v3 release on
-   2026-12-13: a field on the v3 slip payload, not the append-only line, because
-   v3 is already the format break and an older build reads the file read-only.
-   Trimmed-empty refused. Open: free text or a short list, and how it reads on the
-   Chronicle row at 320dp.
-6. **Chronicle placement.** The row sits on the shelf next to "Record a slip";
-   both at the bottom reads as two actions. Move it to the top of Home, or
-   another place that is not the action bar. Design first, then build.
-7. **The habit row hit target.** Tapping anywhere on the habit name row opens the
-   switcher. Only the name and its chevron should; the rest of the row should do
-   nothing.
-8. **Languages.** No copy is in `strings.xml` today; every string is inline in
-   Compose, so extraction is the first job, with a key-parity test and a plural
-   audit. The demand signal is Orion's own community locales (`ar es fil fr hi
-   ja pl pt ru tr th zh`), not population tables; the research is
-   [`../chatsweep/docs/i18n.md`](../chatsweep/docs/i18n.md) and the messenger
-   filter there does not apply to this app. Order: `es` + `pt` first (largest
-   LTR reach, three plural forms), then `tr` (one plural category, already in
-   Orion) and `hi`; `id` is an experiment, not a bet (not in Orion); `ar` only
-   after a real RTL pass. Partial locales are safe because Android falls back per
-   string, but the together confirmation and delete-everything must never ship
-   unreviewed. The vessel/tank/rank words need a glossary pass per language.
-9. **Release and the phone.** 0.2.1 is tagged and released. Under the 2026-12-17
-   Assurance policy, before the next tag or store update: write
-   `docs/releases/vX.Y.Z.md` with the signed artifact SHA-256/size, previous
-   published version, emulator fingerprints for API 26/33/35/36, flow smoke,
-   320dp/200% canary on 26+35, 800dp landscape, install-over the published
-   0.2.1 artifact with seeded v1/v2 logs, cert match, manifest check and any
-   dated exceptions. Before the tag: refresh the six store screenshots (the Home
-   shot predates the Chronicle row) and put "names are now renameable" in the
-   notes. The phone-only baseline debt stays listed above; changes touching
-   insets, keyboard/IME or accessibility require a real phone pass. Then 0.3.0
-   with the time schema and its release record, then 0.4.0 with its intent and
-   read-only checks. F-Droid waits for the public history.
+1. **0.3.0 — ready to release (owner sign-off 2026-12-19).** Decisions and
+   ADRs are recorded (ADR 0016 linked slips; ADR 0017 schema v3/time/
+   optional-reason/migration). `./gradlew check assembleDebug` green (172 JVM
+   tests + 7 gate tests); non-phone release checks completed 2026-12-19:
+   signed artifact and cert, manifest, API 26/33/35/36 emulator smoke,
+   canaries, fixtures/install-over, store captures, release record
+   [`releases/v0.3.0.md`](releases/v0.3.0.md). Final-artifact phone smoke,
+   physical-phone gesture-nav/inset pass and final-tree v4/corrupt notice
+   checks completed on the TECNO (API 33) 2026-12-19. Full physical-phone
+   TalkBack pass deferred by owner until after new updates (baseline debt).
+   Orion submission/update requires an explicit ask.
+2. **Chronicle placement.** Owner decision 2026-12-17: keep the Chronicle row on
+   the bottom shelf for now. Do not move it in 0.3.0; revisit later.
+3. **Deferred visual work.** 10-tank 320dp/200% sliver layout and the long How it
+   works wall redesign; wording drift "Record a slip" vs "Record the slip".
+4. **0.4.0 — About and app lock.** Full About screen reachable from the switcher,
+   read-only and corrupt notices; crisis resources only once the locale is
+   picked; feedback `mailto:`; privacy/licence/version. App lock remains
+   mechanism-undecided and needs its own ADR; without encryption it is a
+   hand-over gate. See [`brief-0.4.0.md`](brief-0.4.0.md).
+5. **Languages.** No copy is extracted yet; all 0.3.0 copy is inline. Extraction,
+   key-parity and plural audit remain; demand order `es` + `pt`, then `tr`/`hi`
+   (`id` experiment, `ar` after a real RTL pass); vessel/tank/rank words need a
+   per-language glossary pass.
+6. **Later.** F-Droid listing waits for public history. Import, encryption and
+   the parked above-90 overflow reserve remain out of scope.
 
 ## Open decisions
 
@@ -450,6 +483,19 @@ phone pass each.
 
 Closed 2026-12-12: the habit rename (a new kind, current name), the ladder (frozen;
 the 45–90 banneret gap stays), and the start entry (optional time, not date-only).
+Closed 2026-12-17: 0.3.0 scope (schema v3 time, linked slips, reason, backdated
+fix, minimal escape path, UI fixes); 5-minute picker step; free-text reason up
+to 120 code points; one date/time/reason per linked occasion with cross-midnight
+as two occasions; one summary receipt; per-slip average; no chain undo; no time
+in replay order; nominal-minute time arithmetic; Chronicle stays on the bottom
+shelf; no release until the owner tests on the phone.
+Closed 2026-12-18: reason is optional and never blocks recording (empty/blank
+omits `reason`, present normalized 1–120 code points, blank-present/over-long
+fail closed); reason field label “Reason” with empty placeholder and no helper
+line or “optional” label; dialog shell consumes IME insets so actions stay
+above the keyboard; Export record reachable from the normal switcher menu
+(full About stays 0.4.0); downgrade to 0.2.1 is out of scope and carries no
+warning requirement.
 
 ## Not planned
 

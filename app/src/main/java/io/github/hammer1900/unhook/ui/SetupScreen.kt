@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -56,6 +57,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.hammer1900.unhook.record.Mode
+import io.github.hammer1900.unhook.record.TimeOfDay
+import io.github.hammer1900.unhook.record.isFutureTime
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 import io.github.hammer1900.unhook.ui.theme.LoraFamily
 import java.time.LocalDate
@@ -71,13 +74,14 @@ internal const val MAX_TANK_NAME_LENGTH = 40
  * factual line at four or more. Together is one habit/tank name and keeps the cliff confirmation.
  * A vessel keeps its mode and its habit name.
  */
-@Suppress("LongMethod", "LongParameterList")
+@Suppress("LongMethod", "LongParameterList", "CyclomaticComplexMethod")
 @Composable
 fun SetupScreen(
     hasVessels: Boolean,
     busy: Boolean,
     today: LocalDate,
-    onBegin: (Mode, String, List<String?>, LocalDate) -> Unit,
+    nowTime: TimeOfDay?,
+    onBegin: (Mode, String, List<String?>, LocalDate, TimeOfDay?) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -88,7 +92,18 @@ fun SetupScreen(
     var tankNames by remember { mutableStateOf(List(Mode.SPLIT.defaultTanks) { "" }) }
     var confirmed by remember { mutableStateOf(false) }
     var startEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
+    var startTimeMinute by rememberSaveable { mutableIntStateOf(-1) }
     val startDate = LocalDate.ofEpochDay(startEpochDay)
+    val startTime = if (startTimeMinute >= 0) {
+        TimeOfDay(startTimeMinute / 60, startTimeMinute % 60)
+    } else {
+        null
+    }
+    val timeError = if (isFutureTime(startDate, startTime, today, nowTime)) {
+        "Time cannot be later than now."
+    } else {
+        null
+    }
     var faqOpen by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
@@ -104,7 +119,8 @@ fun SetupScreen(
             SetupBar(
                 busy = busy,
                 enabled = habitName.trim().isNotEmpty() &&
-                    (mode == Mode.SPLIT || confirmed),
+                    (mode == Mode.SPLIT || confirmed) &&
+                    timeError == null,
                 onBegin = {
                     onBegin(
                         mode,
@@ -115,6 +131,7 @@ fun SetupScreen(
                             tankNames.map { it.ifBlank { null } }
                         },
                         startDate,
+                        startTime,
                     )
                 },
             )
@@ -140,7 +157,8 @@ fun SetupScreen(
             )
             TextButton(
                 onClick = { faqOpen = true },
-                modifier = Modifier.height(48.dp),
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.heightIn(min = 48.dp),
             ) {
                 Text(
                     text = "How it works",
@@ -176,7 +194,14 @@ fun SetupScreen(
                 today = today,
                 onChange = { startEpochDay = it.toEpochDay() },
             )
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(4.dp))
+            OptionalTimeRow(
+                time = startTime,
+                defaultTime = nowTime ?: TimeOfDay(12, 0),
+                onChange = { startTimeMinute = it?.minuteOfDay ?: -1 },
+                error = timeError,
+            )
+            Spacer(Modifier.height(2.dp))
             Text(
                 text = "Already holding this habit? Set the date you started. " +
                     "Past slips can be recorded with their dates.",
@@ -244,8 +269,6 @@ fun SetupScreen(
             }
 
             Spacer(Modifier.height(22.dp))
-            HorizontalDivider(color = palette.line)
-            Spacer(Modifier.height(12.dp))
             Text(
                 text = "Stored on this device only. No account, no network.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -253,6 +276,16 @@ fun SetupScreen(
             )
             Text(
                 text = "A day with no slip is a held day.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.muted,
+            )
+            Text(
+                text = "A slip can carry a short reason and a time.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.muted,
+            )
+            Text(
+                text = "Several tanks can be linked in one occasion.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.muted,
             )
@@ -384,7 +417,7 @@ private fun HabitNameField(name: String, onChange: (String) -> Unit) {
             Text(
                 text = "The habit these tanks hold",
                 style = MaterialTheme.typography.bodyLarge,
-                color = palette.muted.copy(alpha = 0.65f),
+                color = palette.muted,
             )
         },
         singleLine = true,
@@ -408,7 +441,7 @@ private fun ComponentField(value: String, index: Int, onChange: (String) -> Unit
             Text(
                 text = "Tank ${index + 1}",
                 style = MaterialTheme.typography.bodyLarge,
-                color = palette.muted.copy(alpha = 0.65f),
+                color = palette.muted,
             )
         },
         singleLine = true,
@@ -439,7 +472,7 @@ private fun TankCountRow(count: Int, onCountChange: (Int) -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = "Tanks",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleMedium,
             color = palette.text,
         )
         Spacer(Modifier.weight(1f))

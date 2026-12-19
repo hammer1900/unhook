@@ -8,20 +8,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -32,35 +31,81 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import io.github.hammer1900.unhook.record.Event
+import io.github.hammer1900.unhook.record.MAX_REASON_CODE_POINTS
+import io.github.hammer1900.unhook.record.Replay
 import io.github.hammer1900.unhook.record.ReplayResult
-import io.github.hammer1900.unhook.record.SlipPreview
+import io.github.hammer1900.unhook.record.SlipRecord
 import io.github.hammer1900.unhook.record.TankState
-import io.github.hammer1900.unhook.record.previewSlip
+import io.github.hammer1900.unhook.record.TimeOfDay
+import io.github.hammer1900.unhook.record.isFutureTime
+import io.github.hammer1900.unhook.record.isReasonWithinLimit
+import io.github.hammer1900.unhook.record.normalizedReasonOrNull
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
+import io.github.hammer1900.unhook.vessel.formatDays
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-/** Record a slip: one tank, a date (today by default, never future), then Yes/No. */
+private data class SlipDraft(
+    val tankIds: List<Int>,
+    val date: LocalDate,
+    val time: TimeOfDay?,
+    val reason: String,
+)
+
+/** Record a slip or a linked occasion: ordered tanks, date, optional time, then Yes/No. */
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 fun RecordSlipDialog(
     state: ReplayResult,
+    events: List<Event>,
     today: LocalDate,
+    nowTime: TimeOfDay?,
     busy: Boolean,
     onDismiss: () -> Unit,
-    onRecord: (tankId: Int, date: LocalDate) -> Unit,
+    onRecord: (tankIds: List<Int>, date: LocalDate, time: TimeOfDay?, reason: String?) -> Unit,
 ) {
     val palette = LocalUnhookPalette.current
-    var draft by remember {
-        mutableStateOf(SlipDraft(state.tanks.first().id, today))
+    var draft by remember(state.vesselId) {
+        mutableStateOf(
+            SlipDraft(
+                tankIds = listOfNotNull(state.tanks.firstOrNull()?.id),
+                date = today,
+                time = null,
+                reason = "",
+            ),
+        )
     }
     var confirming by remember { mutableStateOf(false) }
     var sent by remember { mutableStateOf(false) }
 
+    val normalizedReason = normalizedReasonOrNull(draft.reason)
+    val reasonInvalid = normalizedReason != null && !isReasonWithinLimit(normalizedReason)
+    val validReason = normalizedReason?.takeIf { !reasonInvalid }
+    val draftTime = draft.time
+    val timeError = if (isFutureTime(draft.date, draftTime, today, nowTime)) {
+        "Time cannot be later than now."
+    } else {
+        null
+    }
+    val canRecord = !busy && draft.tankIds.isNotEmpty() && !reasonInvalid && timeError == null
+
     if (confirming) {
-        ConfirmSlipDialog(
-            preview = previewSlip(state, draft.tankId),
+        val previews = Replay.previewSlips(
+            rawEvents = events,
+            vesselId = state.vesselId,
+            tankIds = draft.tankIds,
             date = draft.date,
+            time = draft.time,
+            reason = validReason,
+        )
+        ConfirmSlipDialog(
+            habitName = state.habitName,
+            previews = previews,
+            date = draft.date,
+            time = draft.time,
+            reason = validReason,
             busy = busy,
             onNo = {
                 if (!busy) confirming = false
@@ -68,20 +113,20 @@ fun RecordSlipDialog(
             onYes = {
                 if (!sent) {
                     sent = true
-                    onRecord(draft.tankId, draft.date)
+                    onRecord(draft.tankIds, draft.date, draft.time, validReason)
                 }
             },
         )
         return
     }
 
-    AlertDialog(
+    UnhookDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = "Record a slip",
+                text = if (draft.tankIds.size > 1) "Record linked slips" else "Record a slip",
                 style = MaterialTheme.typography.headlineMedium,
                 color = palette.text,
             )
@@ -91,14 +136,17 @@ fun RecordSlipDialog(
                 state = state,
                 draft = draft,
                 today = today,
+                nowTime = nowTime,
+                timeError = timeError,
+                reasonInvalid = reasonInvalid,
                 onDraft = { draft = it },
             )
         },
         confirmButton = {
             DialogAction(
-                label = "Record the slip",
+                label = if (draft.tankIds.size > 1) "Review linked slips" else "Record the slip",
                 onClick = { confirming = true },
-                enabled = !busy,
+                enabled = canRecord,
                 emphasised = true,
             )
         },
@@ -109,17 +157,21 @@ fun RecordSlipDialog(
 }
 
 /** The one thing the app asks before it writes: are you sure? Yes or No. */
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 private fun ConfirmSlipDialog(
-    preview: SlipPreview,
+    habitName: String,
+    previews: List<SlipRecord>,
     date: LocalDate,
+    time: TimeOfDay?,
+    reason: String?,
     busy: Boolean,
     onNo: () -> Unit,
     onYes: () -> Unit,
 ) {
     val palette = LocalUnhookPalette.current
-    val day = date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-    AlertDialog(
+    val whenText = formatDateWithTime(date, time)
+    UnhookDialog(
         onDismissRequest = { if (!busy) onNo() },
         containerColor = palette.surface,
         shape = RoundedCornerShape(24.dp),
@@ -131,27 +183,83 @@ private fun ConfirmSlipDialog(
             )
         },
         text = {
-            Column {
-                Text(
-                    text = if (preview.alreadyDark) {
-                        "${preview.tankName} is already empty on $day. " +
-                            "The slip is written and nothing changes."
-                    } else {
-                        "This empties ${preview.tankName}. It held ${preview.daysHeld} " +
-                            "${if (preview.daysHeld == 1) "day" else "days"} on $day."
-                    },
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.text,
-                )
-                if (!preview.alreadyDark) {
-                    Spacer(Modifier.height(6.dp))
+            Column(
+                Modifier
+                    .heightIn(max = 380.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                if (previews.size == 1) {
+                    val preview = previews.single()
                     Text(
-                        text = if (preview.rankBefore == preview.rankAfter) {
-                            "Rank holds at ${preview.rankAfter.title}."
+                        text = if (preview.alreadyDark) {
+                            "${preview.tankName} is already empty on $whenText. " +
+                                "The slip is written and nothing changes."
                         } else {
-                            "Rank ${preview.rankBefore.title} → ${preview.rankAfter.title}."
+                            "This empties ${preview.tankName}. It held ${preview.daysLost} " +
+                                "${if (preview.daysLost == 1) "day" else "days"} on $whenText."
                         },
                         style = MaterialTheme.typography.bodyLarge,
+                        color = palette.text,
+                    )
+                    if (!preview.alreadyDark) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = if (preview.rankBefore == preview.rankAfter) {
+                                "Rank holds at ${preview.rankAfter.title}."
+                            } else {
+                                "Rank ${preview.rankBefore.title} → ${preview.rankAfter.title}."
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = palette.muted,
+                        )
+                    }
+                } else {
+                    Text(
+                        text = "$habitName · ${previews.size} linked slips on $whenText.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = palette.text,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    previews.forEachIndexed { index, preview ->
+                        val days = "${preview.daysLost} " +
+                            if (preview.daysLost == 1) "day" else "days"
+                        val step = if (preview.alreadyDark) {
+                            "already empty · rank held at ${preview.rankAfter.title}"
+                        } else if (preview.rankBefore == preview.rankAfter) {
+                            "$days · rank holds at ${preview.rankAfter.title}"
+                        } else {
+                            "$days · ${preview.rankBefore.title} → ${preview.rankAfter.title}"
+                        }
+                        Text(
+                            text = "${index + 1}. ${preview.tankName} · $step",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.text,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    val first = previews.first()
+                    val last = previews.last()
+                    Text(
+                        text = if (first.rankBefore == last.rankAfter) {
+                            "Overall rank holds at ${last.rankAfter.title}."
+                        } else {
+                            "Overall rank ${first.rankBefore.title} → ${last.rankAfter.title}."
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.muted,
+                    )
+                    Text(
+                        text = "Average ${formatDays(first.meanBefore)} → " +
+                            "${formatDays(last.meanAfter)} days.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.muted,
+                    )
+                }
+                reason?.takeIf { it.isNotBlank() }?.let { note ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Reason: $note",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = palette.muted,
                     )
                 }
@@ -166,13 +274,15 @@ private fun ConfirmSlipDialog(
     )
 }
 
-private data class SlipDraft(val tankId: Int, val date: LocalDate)
-
+@Suppress("LongMethod", "LongParameterList")
 @Composable
 private fun SlipForm(
     state: ReplayResult,
     draft: SlipDraft,
     today: LocalDate,
+    nowTime: TimeOfDay?,
+    timeError: String?,
+    reasonInvalid: Boolean,
     onDraft: (SlipDraft) -> Unit,
 ) {
     val palette = LocalUnhookPalette.current
@@ -187,7 +297,8 @@ private fun SlipForm(
             text = if (state.tanks.size == 1) {
                 "A slip empties the only tank."
             } else {
-                "A slip empties one tank. The other tanks keep their days."
+                "A slip empties one tank; the others keep their days. " +
+                    "Pick several to link them in order."
             },
             style = MaterialTheme.typography.bodyMedium,
             color = palette.muted,
@@ -196,8 +307,25 @@ private fun SlipForm(
         if (state.tanks.size > 1) {
             TankChooser(
                 tanks = state.tanks,
-                selectedId = draft.tankId,
-                onSelect = { onDraft(draft.copy(tankId = it)) },
+                selectedIds = draft.tankIds,
+                onSelect = { tankId ->
+                    val next = if (tankId in draft.tankIds) {
+                        draft.tankIds - tankId
+                    } else {
+                        draft.tankIds + tankId
+                    }
+                    onDraft(draft.copy(tankIds = next))
+                },
+                onMove = { tankId, delta ->
+                    val index = draft.tankIds.indexOf(tankId)
+                    val target = index + delta
+                    if (index in draft.tankIds.indices && target in draft.tankIds.indices) {
+                        val next = draft.tankIds.toMutableList()
+                        val moved = next.removeAt(index)
+                        next.add(target, moved)
+                        onDraft(draft.copy(tankIds = next))
+                    }
+                },
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -207,43 +335,99 @@ private fun SlipForm(
             latest = today,
             onChange = { onDraft(draft.copy(date = it)) },
         )
+        Spacer(Modifier.height(6.dp))
+        OptionalTimeRow(
+            time = draft.time,
+            defaultTime = nowTime ?: TimeOfDay(12, 0),
+            onChange = { onDraft(draft.copy(time = it)) },
+            error = timeError,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = "Reason",
+            style = MaterialTheme.typography.labelSmall,
+            color = palette.muted,
+        )
+        TextField(
+            value = draft.reason,
+            onValueChange = { value ->
+                if (value.codePointCount(0, value.length) <= MAX_REASON_CODE_POINTS) {
+                    onDraft(draft.copy(reason = value))
+                }
+            },
+            singleLine = true,
+            textStyle = MaterialTheme.typography.bodyLarge,
+            colors = lineFieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (reasonInvalid) {
+            Text(
+                text = "At most $MAX_REASON_CODE_POINTS characters.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.rust,
+            )
+        }
     }
 }
 
 @Composable
 private fun TankChooser(
     tanks: List<TankState>,
-    selectedId: Int,
+    selectedIds: List<Int>,
     onSelect: (Int) -> Unit,
+    onMove: (Int, Int) -> Unit,
 ) {
     val palette = LocalUnhookPalette.current
     Column {
         tanks.forEach { tank ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectable(
-                        selected = selectedId == tank.id,
-                        onClick = { onSelect(tank.id) },
-                        role = Role.RadioButton,
-                    )
-                    .heightIn(min = 48.dp)
-                    .padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioButton(selected = selectedId == tank.id, onClick = null)
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = tank.displayName(tanks),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = palette.text,
-                    )
-                    Text(
-                        text = "${tank.days} ${if (tank.days == 1) "day" else "days"}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.muted,
-                    )
+            val order = selectedIds.indexOf(tank.id)
+            val selected = order >= 0
+            Column {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .toggleable(
+                            value = selected,
+                            role = Role.Checkbox,
+                            onValueChange = { onSelect(tank.id) },
+                        )
+                        .heightIn(min = 48.dp)
+                        .padding(vertical = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Checkbox(checked = selected, onCheckedChange = null)
+                    Spacer(Modifier.width(10.dp))
+                    Column {
+                        Text(
+                            text = if (selected) {
+                                "${order + 1}. ${tank.displayName(tanks)}"
+                            } else {
+                                tank.displayName(tanks)
+                            },
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = palette.text,
+                        )
+                        Text(
+                            text = "${tank.days} ${if (tank.days == 1) "day" else "days"}" +
+                                if (tank.days == 0) " · already dark" else "",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.muted,
+                        )
+                    }
+                }
+                if (selected && selectedIds.size > 1) {
+                    Row(Modifier.padding(start = 42.dp)) {
+                        DialogAction(
+                            label = "Move up",
+                            onClick = { onMove(tank.id, -1) },
+                            enabled = order > 0,
+                        )
+                        DialogAction(
+                            label = "Move down",
+                            onClick = { onMove(tank.id, 1) },
+                            enabled = order < selectedIds.lastIndex,
+                        )
+                    }
                 }
             }
         }

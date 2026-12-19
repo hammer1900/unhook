@@ -2,7 +2,7 @@ package io.github.hammer1900.unhook.record
 
 import java.time.LocalDate
 
-const val SCHEMA_VERSION = 2
+const val SCHEMA_VERSION = 3
 
 /** The habit name a v1 log gets when it had no collective name. */
 const val FALLBACK_HABIT_NAME = "Vessel"
@@ -38,9 +38,16 @@ sealed interface EventData {
         val mode: Mode,
         val name: String?,
         val tanks: List<TankDef>,
+        val time: TimeOfDay? = null,
     ) : EventData
 
-    data class Slip(val tankId: Int) : EventData
+    data class Slip(
+        val tankId: Int,
+        val reason: String? = null,
+        val time: TimeOfDay? = null,
+        val chainId: String? = null,
+        val chainIndex: Int? = null,
+    ) : EventData
 
     data class SlipUndone(val slipId: String) : EventData
 

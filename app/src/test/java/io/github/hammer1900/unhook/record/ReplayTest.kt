@@ -14,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
+@Suppress("LargeClass")
 class ReplayTest {
     @Test
     fun `a backdated start carries 300 days and reaches champion`() {
@@ -575,5 +576,165 @@ class ReplayTest {
     fun `no tank is ever negative`() {
         val state = replay(listOf(setup(), slip("a", day(3), 0, 1)), day(1))
         assertFalse(state.tanks.any { it.days < 0 })
+    }
+
+    @Test
+    fun `timed anchors use nominal spans and as of time`() {
+        val events = listOf(setup(time = TimeOfDay(15, 0)))
+        val atMoment = Replay.deriveAll(events, day(1), TimeOfDay(15, 0)).single()
+        assertEquals(listOf(1, 1, 1), atMoment.tanks.map { it.days })
+        assertEquals(TimeOfDay(15, 0), atMoment.setupTime)
+
+        val minuteEarly = Replay.deriveAll(events, day(1), TimeOfDay(14, 59)).single()
+        assertEquals(listOf(0, 0, 0), minuteEarly.tanks.map { it.days })
+    }
+
+    @Test
+    fun `a timed slip measures held days and a short cross-midnight span is already dark`() {
+        val held = Replay.deriveAll(
+            listOf(setup(time = TimeOfDay(15, 0)), slip("s", day(1), 0, 1, time = TimeOfDay(15, 0))),
+            day(1),
+            TimeOfDay(15, 0),
+        ).single()
+        assertEquals(1, held.slips.single().daysLost)
+        assertFalse(held.slips.single().alreadyDark)
+
+        val short = Replay.deriveAll(
+            listOf(setup(time = TimeOfDay(23, 50)), slip("s", day(1), 0, 1, time = TimeOfDay(0, 10))),
+            day(1),
+            TimeOfDay(0, 10),
+        ).single()
+        assertEquals(0, short.slips.single().daysLost)
+        assertTrue(short.slips.single().alreadyDark)
+        assertEquals(Rank.PRISONER, short.slips.single().rankBefore)
+        assertEquals(Rank.PRISONER, short.slips.single().rankAfter)
+    }
+
+    @Test
+    fun `an untimed end falls back to whole calendar days`() {
+        val timedStart = Replay.deriveAll(
+            listOf(setup(time = TimeOfDay(15, 0)), slip("s", day(1), 0, 1)),
+            day(1),
+            TimeOfDay(0, 1),
+        ).single()
+        assertEquals(1, timedStart.slips.single().daysLost)
+
+        val dayOnlyStart = Replay.deriveAll(
+            listOf(setup(), slip("s", day(1), 0, 1, time = TimeOfDay(0, 5))),
+            day(1),
+            TimeOfDay(0, 5),
+        ).single()
+        assertEquals(1, dayOnlyStart.slips.single().daysLost)
+    }
+
+    @Test
+    fun `time is payload only and never reorders same day events`() {
+        val events = listOf(
+            setup(time = TimeOfDay(0, 0)),
+            slip("a", day(5), 0, 1, time = TimeOfDay(20, 0)),
+            slip("b", day(5), 0, 2, time = TimeOfDay(8, 0)),
+        )
+        val state = Replay.deriveAll(events, day(5), TimeOfDay(21, 0)).single()
+
+        assertEquals(listOf("a", "b"), state.slips.map { it.id })
+        assertEquals(5, state.slips[0].daysLost)
+        assertEquals(0, state.slips[1].daysLost)
+        assertTrue(state.slips[1].alreadyDark)
+    }
+
+    @Test
+    fun `linked slips are derived in order and the average stays per slip`() {
+        val events = listOf(
+            setup(),
+            slip("a", day(10), 0, 1, reason = "One occasion", chainId = "chain", chainIndex = 0),
+            slip("b", day(10), 1, 2, reason = "One occasion", chainId = "chain", chainIndex = 1),
+            slip("c", day(10), 2, 3, reason = "One occasion", chainId = "chain", chainIndex = 2),
+        )
+        val state = Replay.deriveAll(events, day(10)).single()
+
+        assertEquals(listOf("a", "b", "c"), state.slips.map { it.id })
+        assertEquals(listOf(10, 10, 10), state.slips.map { it.daysLost })
+        assertEquals(
+            listOf(Rank.FREEMAN, Rank.PEASANT, Rank.PEASANT),
+            state.slips.map { it.rankBefore },
+        )
+        assertEquals(
+            listOf(Rank.PEASANT, Rank.PEASANT, Rank.PRISONER),
+            state.slips.map { it.rankAfter },
+        )
+        assertEquals(10.0, averageDaysHeld(state.slips)!!, 0.0)
+        assertTrue(state.slips.all { it.reason == "One occasion" && it.chainId == "chain" })
+    }
+
+    @Test
+    fun `a linked chain may omit its reason`() {
+        val events = listOf(
+            setup(),
+            slip("a", day(10), 0, 1, reason = null, chainId = "chain", chainIndex = 0),
+            slip("b", day(10), 1, 2, reason = null, chainId = "chain", chainIndex = 1),
+        )
+        val state = Replay.deriveAll(events, day(10)).single()
+
+        assertEquals(listOf("a", "b"), state.slips.map { it.id })
+        assertTrue(state.slips.all { it.reason == null })
+    }
+
+    @Test
+    fun `an undone linked slip leaves a gap that replay tolerates`() {
+        val events = listOf(
+            setup(),
+            slip("a", day(10), 0, 1, reason = "One occasion", chainId = "chain", chainIndex = 0),
+            slip("b", day(10), 1, 2, reason = "One occasion", chainId = "chain", chainIndex = 1),
+            slip("c", day(10), 2, 3, reason = "One occasion", chainId = "chain", chainIndex = 2),
+            undo("u", day(11), "b", 4),
+        )
+        val state = Replay.deriveAll(events, day(11)).single()
+        assertEquals(listOf("a", "c"), state.slips.map { it.id })
+        assertEquals(listOf(0, 2), state.slips.map { it.chainIndex })
+    }
+
+    @Test
+    fun `a broken chain fails closed`() {
+        val broken = listOf(
+            listOf(
+                setup(),
+                slip("a", day(10), 0, 1, chainId = "chain", chainIndex = 0),
+                slip("b", day(10), 0, 2, chainId = "chain", chainIndex = 1),
+            ),
+            listOf(
+                setup(),
+                slip("a", day(10), 0, 1, chainId = "chain", chainIndex = 0),
+                slip("b", day(10), 1, 2, chainId = "chain", chainIndex = 0),
+            ),
+            listOf(
+                setup(),
+                slip("a", day(10), 0, 1, chainId = "chain", chainIndex = 0),
+                slip("b", day(11), 1, 2, chainId = "chain", chainIndex = 1),
+            ),
+            listOf(
+                setup(),
+                slip("a", day(10), 0, 1, reason = "A", chainId = "chain", chainIndex = 0),
+                slip("b", day(10), 1, 2, reason = "B", chainId = "chain", chainIndex = 1),
+            ),
+            listOf(
+                setup(),
+                slip("a", day(10), 0, 1, reason = null, chainId = "chain", chainIndex = 0),
+                slip("b", day(10), 1, 2, reason = "B", chainId = "chain", chainIndex = 1),
+            ),
+            listOf(
+                setup(),
+                slip("a", day(10), 0, 1, chainId = "chain", chainIndex = 0),
+                slip("b", day(10), 1, 2, chainIndex = 1),
+            ),
+            listOf(
+                setup(),
+                slip("a", day(10), 0, 1, chainId = "chain", chainIndex = -1),
+            ),
+        )
+        for (events in broken) {
+            assertThrows(ReplayException::class.java) {
+                Replay.deriveAll(events, day(12))
+            }
+        }
     }
 }

@@ -21,6 +21,10 @@ data class SlipRecord(
     val rankAfter: Rank,
     val alreadyDark: Boolean,
     val ts: Long,
+    val time: TimeOfDay? = null,
+    val reason: String? = null,
+    val chainId: String? = null,
+    val chainIndex: Int? = null,
 )
 
 /** One vessel at one date. Everything here is derived from the log; nothing is stored. */
@@ -36,30 +40,95 @@ data class ReplayResult(
     val fill: Double,
     val slips: List<SlipRecord>,
     val lastEventSeq: Long,
+    val setupTime: TimeOfDay? = null,
 )
 
 /**
- * Pure replay. The same events and the same date produce the same vessels.
+ * Pure replay. The same events, the same today and the same optional current time produce the
+ * same vessels.
  *
- * Events are ordered by `(localDate, seq, id)`; duplicate ids are ignored after the first; the
- * ordered list is grouped by `vesselId`. Each vessel has exactly one setup. Undos are gathered as
- * a set first, so a later `slipUndone` removes an earlier slip entirely. The wall clock is never
- * read.
+ * Events are ordered by `(localDate, seq, id)`; time is payload only and never a sort key.
+ * Duplicate ids are ignored after the first; the ordered list is grouped by `vesselId`. Each
+ * vessel has exactly one setup. Undos are gathered as a set first, so a later `slipUndone`
+ * removes an earlier slip entirely. The wall clock is never read.
  */
+@Suppress("TooManyFunctions")
 object Replay {
-    fun deriveAll(rawEvents: List<Event>, today: LocalDate): List<ReplayResult> {
+    fun deriveAll(
+        rawEvents: List<Event>,
+        today: LocalDate,
+        now: TimeOfDay? = null,
+    ): List<ReplayResult> {
         val events = rawEvents
             .sortedWith(compareBy({ it.localDate }, { it.seq }, { it.id }))
             .distinctBy { it.id }
         return events.groupBy { it.vesselId }
-            .mapNotNull { (vesselId, group) -> deriveVessel(vesselId, group, today) }
+            .mapNotNull { (vesselId, group) -> deriveVessel(vesselId, group, today, now) }
             .sortedWith(compareBy({ it.setupDate }, { it.vesselId }))
+    }
+
+    /**
+     * The confirmation preview: replay the existing log plus proposed slips in order, at the
+     * chosen date/time. Returns the proposed slips' derived records. There is no second formula
+     * for days lost or ranks; the preview is replay with the proposed events appended.
+     */
+    @Suppress("LongParameterList")
+    fun previewSlips(
+        rawEvents: List<Event>,
+        vesselId: String,
+        tankIds: List<Int>,
+        date: LocalDate,
+        time: TimeOfDay?,
+        reason: String? = null,
+    ): List<SlipRecord> {
+        if (tankIds.isEmpty()) fail("A slip needs at least one tank.")
+        if (tankIds.size != tankIds.toSet().size) fail("A slip cannot pick the same tank twice.")
+        val events = rawEvents
+            .sortedWith(compareBy({ it.localDate }, { it.seq }, { it.id }))
+            .distinctBy { it.id }
+        val setupEvent = events.firstOrNull {
+            it.vesselId == vesselId && it.kind == EventKinds.SETUP
+        } ?: fail("There is no vessel $vesselId.")
+        val setup = setupEvent.data as? EventData.Setup
+            ?: fail("The setup event has no setup payload.")
+        val knownTanks = setup.tanks.map { it.id }.toSet()
+        for (tankId in tankIds) {
+            if (tankId !in knownTanks) fail("A slip names unknown tank $tankId.")
+        }
+        val startSeq = (events.maxOfOrNull { it.seq } ?: -1L) + 1L
+        val chainId = if (tankIds.size > 1) "__unhook_preview_chain__" else null
+        val proposedIds = tankIds.indices.map { "__unhook_preview_$it" }.toSet()
+        val proposed = tankIds.mapIndexed { index, tankId ->
+            Event(
+                v = SCHEMA_VERSION,
+                id = "__unhook_preview_$index",
+                kind = EventKinds.SLIP,
+                vesselId = vesselId,
+                localDate = date,
+                seq = startSeq + index,
+                ts = 0,
+                data = EventData.Slip(
+                    tankId = tankId,
+                    reason = reason,
+                    time = time,
+                    chainId = chainId,
+                    chainIndex = if (chainId == null) null else index,
+                ),
+            )
+        }
+        val state = deriveAll(events + proposed, date, time)
+            .firstOrNull { it.vesselId == vesselId }
+            ?: fail("There is no vessel $vesselId.")
+        return state.slips
+            .filter { it.id in proposedIds }
+            .sortedBy { it.chainIndex ?: 0 }
     }
 
     private fun deriveVessel(
         vesselId: String,
         events: List<Event>,
         today: LocalDate,
+        now: TimeOfDay?,
     ): ReplayResult? {
         val setups = events.filter { it.kind == EventKinds.SETUP }
         if (setups.isEmpty()) {
@@ -81,10 +150,43 @@ object Replay {
         val tanks = resolvedTanks(setup, habitName)
         val names = currentNames(tanks, events)
         val records = chronicle(events, setupEvent, tanks, names, vesselId)
+        validateChains(records, tanks.size)
         return current(
             VesselSeed(setupEvent, habitName, tanks, names, records, events),
             today,
+            now,
         )
+    }
+
+    private fun validateChains(slips: List<SlipRecord>, tankCount: Int) {
+        for (slip in slips) {
+            if ((slip.chainId == null) != (slip.chainIndex == null)) {
+                fail("A slip needs both chainId and chainIndex.")
+            }
+            if (slip.chainIndex != null && slip.chainIndex < 0) {
+                fail("A chain index cannot be negative.")
+            }
+        }
+        val chains = slips.filter { it.chainId != null }.groupBy { it.chainId.orEmpty() }
+        for ((chainId, group) in chains) {
+            val indices = group.map { it.chainIndex ?: -1 }
+            if (indices.size != indices.toSet().size) {
+                fail("Chain $chainId repeats a chain index.")
+            }
+            if (group.map { it.tankId }.toSet().size != group.size) {
+                fail("Chain $chainId repeats a tank.")
+            }
+            if (group.size > tankCount) fail("Chain $chainId has more slips than tanks.")
+            if (group.map { it.date }.toSet().size > 1) {
+                fail("Chain $chainId spans more than one date.")
+            }
+            if (group.map { it.time }.toSet().size > 1) {
+                fail("Chain $chainId has more than one time.")
+            }
+            if (group.map { it.reason }.toSet().size > 1) {
+                fail("Chain $chainId has more than one reason.")
+            }
+        }
     }
 
     private fun validateSetup(setup: EventData.Setup) {
@@ -171,15 +273,21 @@ object Replay {
                 event to slip
             }
 
-        val anchors = tanks.associate { it.id to setupEvent.localDate }.toMutableMap()
+        val setup = setupEvent.data as? EventData.Setup
+            ?: fail("The setup event has no setup payload.")
+        val anchors = tanks.associate {
+            it.id to Anchor(setupEvent.localDate, setup.time)
+        }.toMutableMap()
         return slips.map { (event, slip) ->
+            val asOf = Anchor(event.localDate, slip.time)
             val before = tanks.associate { tank ->
-                tank.id to daysBetween(anchors.getValue(tank.id), event.localDate)
+                val anchor = anchors.getValue(tank.id)
+                tank.id to daysBetween(anchor.date, anchor.time, asOf.date, asOf.time)
             }
             val meanBefore = meanOf(tanks.map { before.getValue(it.id) })
             val daysLost = before.getValue(slip.tankId)
 
-            anchors[slip.tankId] = event.localDate
+            anchors[slip.tankId] = asOf
 
             val after = before.toMutableMap().apply { put(slip.tankId, 0) }
             val meanAfter = meanOf(tanks.map { after.getValue(it.id) })
@@ -197,26 +305,34 @@ object Replay {
                 rankAfter = Ladder.rankForMean(meanAfter),
                 alreadyDark = daysLost == 0,
                 ts = event.ts,
+                time = slip.time,
+                reason = slip.reason,
+                chainId = slip.chainId,
+                chainIndex = slip.chainIndex,
             )
         }
     }
 
-    private fun current(seed: VesselSeed, today: LocalDate): ReplayResult {
+    private fun current(seed: VesselSeed, today: LocalDate, now: TimeOfDay?): ReplayResult {
         val setupEvent = seed.setupEvent
+        val setup = setupEvent.data as EventData.Setup
         val tanks = seed.tanks
         val names = seed.names
         val records = seed.records
-        val anchors = tanks.associate { it.id to setupEvent.localDate }.toMutableMap()
+        val anchors = tanks.associate { it.id to Anchor(setupEvent.localDate, setup.time) }.toMutableMap()
         for (record in records) {
-            anchors[record.tankId] = record.date
+            anchors[record.tankId] = Anchor(record.date, record.time)
         }
-        val days = tanks.associate { it.id to daysBetween(anchors.getValue(it.id), today) }
+        val days = tanks.associate { tank ->
+            val anchor = anchors.getValue(tank.id)
+            tank.id to daysBetween(anchor.date, anchor.time, today, now)
+        }
         val mean = meanOf(tanks.map { days.getValue(it.id) })
         val rank = Ladder.rankForMean(mean)
         return ReplayResult(
             vesselId = setupEvent.vesselId,
             habitName = seed.habitName,
-            mode = (setupEvent.data as EventData.Setup).mode,
+            mode = setup.mode,
             setupDate = setupEvent.localDate,
             today = today,
             tanks = tanks.map { TankState(it.id, names.getValue(it.id), days.getValue(it.id)) },
@@ -225,8 +341,11 @@ object Replay {
             fill = Ladder.fill(mean, rank),
             slips = records,
             lastEventSeq = seed.events.maxOf { it.seq },
+            setupTime = setup.time,
         )
     }
+
+    private data class Anchor(val date: LocalDate, val time: TimeOfDay?)
 
     private data class VesselSeed(
         val setupEvent: Event,

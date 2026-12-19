@@ -6,13 +6,16 @@ Every test below runs on the JVM; v2 has no device-only behaviour. Use JUnit
 ## Status
 
 Implemented: the record/rank/storage/vessel tests below, the v1→v2 migration,
-the five manifest fixtures and the preview set. Deferred: the Storage Access
-Framework export sheet, the About delete-everything UI, and the phone-only
-device checks listed as baseline debt in `docs/state.md`. Release assurance is
-the owner decision 2026-12-17 Assurance policy in `AGENTS.md`: JVM tests plus
-merged-manifest gate per change, default-emulator smoke/canary per release, and
-phone evidence for hardware/OEM/assistive checks. There is no screenshot
-framework. The app is dark-only.
+the v2→v3 migration, time/reason/linked-slip codec and replay, linked preview
+and Chronicle grouping, atomic chain batch, the read-only/corrupt export/delete
+escape path, the manifest gate and the preview set. Not done: full About
+(crisis/feedback/privacy/licence/version), the app lock, and the physical-phone
+checks listed as baseline debt in `docs/state.md`. 0.3.0 is a working draft,
+not released; the release is held until the owner tests on the phone. Release
+assurance is the owner decision 2026-12-17 Assurance policy in `AGENTS.md`:
+JVM tests plus merged-manifest gate per change, default-emulator smoke/canary
+per release, and phone evidence for hardware/OEM/assistive checks. There is no
+screenshot framework. The app is dark-only.
 
 ## Rank and record
 
@@ -153,7 +156,53 @@ also checks both backup rule files and the root/file domains. The wiring runs on
 ## Not covered by JVM
 
 - Canvas paint output, colour and visual quality: the device pass.
-- Storage Access Framework export: an instrumentation check later; the file
-  format is covered by the codec tests.
+- Storage Access Framework export sheet: JVM covers raw byte copy, cancel and
+  failing streams; the system picker and device UI stay manual.
 - TalkBack order, touch-target sizing, IME behavior and back handling: manual
-  device checks.
+  device checks (phone-only for TalkBack).
+
+## Schema v3 (0.3.0)
+
+- Codec: v3 setup/slip optional fields round-trip; absent fields stay omitted
+  (not `null`); v1/v2 known lines migrate on encode without inventing reason or
+  time; unknown kinds stay verbatim; v4 makes the whole file read-only; malformed
+  time/reason/chain pairs fail closed.
+- Reason: empty/whitespace input is absent and omits the `reason` field (never
+  `""`); present reasons are trimmed, whitespace/newlines collapsed and limited
+  to 120 code points; a present blank or over-long reason fails closed;
+  historical/migrated slips may omit reason; linked slips share one reason or
+  none.
+- Time: nominal civil minutes only when both ends have a time; calendar fallback
+  otherwise; no zone/DST dependence (`TimeZone` switch test); 23:50→00:10 = 0;
+  future time today refused; negative spans clamp; already-dark is `daysLost == 0`.
+- Replay order: time never reorders same-day events; setup time populates
+  `ReplayResult.setupTime`; existing day counts never move.
+- Backdated preview: `Replay.previewSlips` equals post-write replay for single,
+  chain, timed, day-only fallback, same-day existing slip, already-dark and
+  chain cases; repository preview validates like the write.
+- Linked slips: shared `chainId` + `chainIndex`; one atomic save with consecutive
+  `seq`s; one write failure leaves the original file; duplicate tank/index,
+  date/time/reason mismatch, missing pair and over-length chain fail closed;
+  undo leaves a gap that replays; average counts each slip; Chronicle groups rows
+  in chain order, newest group first.
+- Escape path: export copies raw bytes from corrupt and v4 files without parsing;
+  delete-everything empties corrupt and read-only files without loading; corrupt
+  files are never written by load/append; normal switcher exposes Export record;
+  manifest gate still forbids `INTERNET` and no new permission is added.
+
+## Device and UI checks (0.3.0)
+
+- Emulator UI smoke: new record dialog with ordered picker, time picker (5-minute
+  step), optional reason (empty omits line; present validation), single and
+  linked confirmations, summary receipt, grouped Chronicle with reason/time
+  when present, switcher Export record dialog, notices with actions and safe
+  copy, Setup
+  time row, form divider/heading/inset fixes, Before → Now order.
+- Canary: 320dp/200% 10-tank 6-digit days must keep all digits visible and the
+  new record/confirm/receipt/Chronicle content reachable by scrolling; API 26
+  and API 35 both required before release. Existing sliver-layout redesign is
+  deferred, not hidden.
+- Phone-only before release: first TalkBack pass over switcher, ordered picker,
+  time/reason fields, confirmations, receipts, notices and delete; physical
+  gesture-nav/inset pass for API 35/36; emulator keyboard at 1.0/2.0 plus phone
+  OEM keyboard when available; manual ADR 0010 matrix; neutral demo screenshots.

@@ -35,6 +35,7 @@ sealed interface ParsedLog {
  * "Vessel" habit name; a together vessel keeps its single tank name). Unknown v1 kinds keep
  * their raw line and their v1 byte for byte. The file is only rewritten on the next save.
  */
+@Suppress("TooManyFunctions")
 class EventCodec {
     fun encode(event: Event): String {
         if (event.data == null) {
@@ -162,9 +163,21 @@ class EventCodec {
                 } else {
                     migratedHabitName(mode, defs)
                 }
-                EventData.Setup(mode, name, defs)
+                val time = data.optionalTime("time")
+                EventData.Setup(mode, name, defs, time)
             }
-            EventKinds.SLIP -> EventData.Slip(data.requiredInt("tankId"))
+            EventKinds.SLIP -> {
+                val tankId = data.requiredInt("tankId")
+                val reason = data.optionalReason("reason")
+                val time = data.optionalTime("time")
+                val chainId = data.optionalNonBlankString("chainId")
+                val chainIndex = data.optionalInt("chainIndex")
+                if ((chainId == null) != (chainIndex == null)) {
+                    fail("'chainId' and 'chainIndex' must be present together.")
+                }
+                if (chainIndex != null && chainIndex < 0) fail("'chainIndex' must be non-negative.")
+                EventData.Slip(tankId, reason, time, chainId, chainIndex)
+            }
             EventKinds.SLIP_UNDONE -> EventData.SlipUndone(data.requiredString("slipId"))
             EventKinds.TANK_RENAMED -> EventData.TankRenamed(
                 tankId = data.requiredInt("tankId"),
@@ -181,6 +194,7 @@ class EventCodec {
             FALLBACK_HABIT_NAME
         }
 
+    @Suppress("CyclomaticComplexMethod")
     private fun encodeData(data: EventData): JsonObject = when (data) {
         is EventData.Setup -> buildJsonObject {
             put("mode", data.mode.name)
@@ -198,14 +212,38 @@ class EventCodec {
                     }
                 },
             )
+            data.time?.let { put("time", encodeTime(it)) }
         }
-        is EventData.Slip -> buildJsonObject { put("tankId", data.tankId) }
+        is EventData.Slip -> buildJsonObject {
+            put("tankId", data.tankId)
+            data.reason?.let {
+                if (it.isBlank()) fail("A slip reason cannot be blank.")
+                if (it.codePointCount(0, it.length) > MAX_REASON_CODE_POINTS) {
+                    fail("A slip reason is too long.")
+                }
+                put("reason", it)
+            }
+            data.time?.let { put("time", encodeTime(it)) }
+            if ((data.chainId == null) != (data.chainIndex == null)) {
+                fail("'chainId' and 'chainIndex' must be present together.")
+            }
+            data.chainId?.let { put("chainId", it) }
+            data.chainIndex?.let {
+                if (it < 0) fail("'chainIndex' must be non-negative.")
+                put("chainIndex", it)
+            }
+        }
         is EventData.SlipUndone -> buildJsonObject { put("slipId", data.slipId) }
         is EventData.TankRenamed -> buildJsonObject {
             put("tankId", data.tankId)
             put("name", data.name)
         }
         is EventData.HabitRenamed -> buildJsonObject { put("name", data.name) }
+    }
+
+    private fun encodeTime(time: TimeOfDay): JsonObject = buildJsonObject {
+        put("hour", time.hour)
+        put("minute", time.minute)
     }
 
     private fun fail(message: String): Nothing = throw LogParseException(message)
@@ -225,8 +263,40 @@ private fun JsonObject.optionalString(name: String): String? {
     return primitive.content
 }
 
+private fun JsonObject.optionalNonBlankString(name: String): String? {
+    val value = optionalString(name) ?: return null
+    if (value.isBlank()) fail("'$name' is blank")
+    return value
+}
+
+private fun JsonObject.optionalInt(name: String): Int? {
+    val element = this[name] ?: return null
+    val primitive = element as? JsonPrimitive ?: fail("'$name' is not an integer")
+    if (primitive.isString) fail("'$name' is not an integer")
+    return primitive.content.toIntOrNull() ?: fail("'$name' is not an integer")
+}
+
+private fun JsonObject.optionalTime(name: String): TimeOfDay? {
+    val element = this[name] ?: return null
+    val obj = element as? JsonObject ?: fail("'$name' is not an object")
+    val hour = obj.requiredInt("hour")
+    val minute = obj.requiredInt("minute")
+    if (hour !in 0..MAX_HOUR || minute !in 0..MAX_MINUTE) fail("'$name' is not a valid time.")
+    return TimeOfDay(hour, minute)
+}
+
+private fun JsonObject.optionalReason(name: String): String? {
+    val value = optionalString(name) ?: return null
+    if (value.isBlank()) fail("'$name' is blank")
+    if (value.codePointCount(0, value.length) > MAX_REASON_CODE_POINTS) {
+        fail("'$name' is too long")
+    }
+    return value
+}
+
 private fun JsonObject.requiredInt(name: String): Int {
     val primitive = this[name] as? JsonPrimitive ?: fail("missing integer '$name'")
+    if (primitive.isString) fail("'$name' is not an integer")
     return primitive.content.toIntOrNull() ?: fail("'$name' is not an integer")
 }
 

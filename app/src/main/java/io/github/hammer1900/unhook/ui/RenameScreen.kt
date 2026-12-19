@@ -149,14 +149,12 @@ private fun RenameForm(
             colors = lineFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
-        Spacer(Modifier.height(8.dp))
-        HorizontalDivider(color = palette.line)
+        Spacer(Modifier.height(22.dp))
 
         if (state.mode == Mode.SPLIT) {
-            Spacer(Modifier.height(22.dp))
             Text(
                 text = "Tanks",
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.titleMedium,
                 color = palette.text,
             )
             Spacer(Modifier.height(10.dp))
@@ -193,7 +191,7 @@ private fun TankNameField(tankId: Int, value: String, onChange: (String) -> Unit
             Text(
                 text = defaultTankName(tankId),
                 style = MaterialTheme.typography.bodyLarge,
-                color = palette.muted.copy(alpha = 0.65f),
+                color = palette.muted,
             )
         },
         singleLine = true,

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,7 +24,7 @@ import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 fun HowItWorksDialog(onDismiss: () -> Unit) {
     val palette = LocalUnhookPalette.current
     val ladder = Ladder.rungs.joinToString { "${it.title} ${it.threshold}" }
-    AlertDialog(
+    UnhookDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
         shape = RoundedCornerShape(24.dp),
@@ -69,6 +68,23 @@ fun HowItWorksDialog(onDismiss: () -> Unit) {
                         "before and after means and the lost days; the Chronicle keeps it.",
                 )
                 Question(
+                    "Time of day.",
+                    "A start or a slip can carry an optional time. When both ends of a span " +
+                        "have a time, days count in 24-hour spans; otherwise whole calendar " +
+                        "days. Time is optional and never required.",
+                )
+                Question(
+                    "Linked slips.",
+                    "Several tanks can slip in one occasion. Pick them in order to record " +
+                        "linked slips: each tank still loses its own days and takes its own " +
+                        "rank step, and the Chronicle groups the rows.",
+                )
+                Question(
+                    "The reason.",
+                    "A slip can carry a short reason. It is stored with the slip and shown in " +
+                        "the confirmation, the receipt and the Chronicle.",
+                )
+                Question(
                     "What is the rank?",
                     "The highest rung at or below the average: $ladder.",
                 )
@@ -81,14 +97,15 @@ fun HowItWorksDialog(onDismiss: () -> Unit) {
                 Question(
                     "Starting from where you are.",
                     "Set Started on to the date you began. Past slips can be recorded with " +
-                        "their dates; nothing is inferred.",
+                        "their dates; the confirmation shows the days and rank at the date you " +
+                        "chose. Nothing is inferred.",
                 )
                 Question(
                     "Chronicle.",
                     "The Chronicle is the per-vessel record of slips: date, tank, days lost, " +
-                        "rank before and after, and the average days held. A rename changes " +
-                        "the name here too. A late slip recomputes it; an undo removes the " +
-                        "slip.",
+                        "rank before and after, and the average days held. Linked slips stay " +
+                        "one row per slip in one occasion. A rename changes the name here too. " +
+                        "A late slip recomputes it; an undone slip disappears.",
                 )
                 Question(
                     "Local only.",

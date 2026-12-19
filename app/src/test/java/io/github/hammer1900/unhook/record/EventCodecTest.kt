@@ -54,7 +54,7 @@ class EventCodecTest {
         val event = TestEvents.setup(name = "title and rank", names = listOf("fill", "glow", "streak"))
         val text = codec.encode(event)
         assertTrue(text.contains("title and rank"))
-        assertTrue(text.contains("\"v\":2"))
+        assertTrue(text.contains("\"v\":3"))
     }
 
     @Test
@@ -113,23 +113,23 @@ class EventCodecTest {
 
     @Test
     fun `a future version stops the load`() {
-        val future = codec.encode(events[0]).replace("\"v\":2", "\"v\":3")
+        val future = codec.encode(events[0]).replace("\"v\":3", "\"v\":4")
         val parsed = codec.decodeLog(future + "\n")
-        assertEquals(ParsedLog.Future(3), parsed)
+        assertEquals(ParsedLog.Future(4), parsed)
     }
 
     @Test
-    fun `v1 setup migrates to v2 with the vessel fallback name`() {
+    fun `v1 setup migrates to v3 with the vessel fallback name`() {
         val v1 = "{\"v\":1,\"id\":\"setup\",\"kind\":\"setup\",\"vesselId\":\"v1\"," +
             "\"localDate\":\"2026-01-01\",\"seq\":0,\"ts\":0,\"data\":{\"mode\":\"SPLIT\"," +
             "\"tanks\":[{\"id\":0,\"name\":\"Mornings\"},{\"id\":1,\"name\":\"Evenings\"}," +
             "{\"id\":2,\"name\":\"Nights\"}]}}"
         val decoded = codec.decodeLine(v1) as DecodedLine.Known
-        assertEquals(2, decoded.event.v)
+        assertEquals(3, decoded.event.v)
         val setup = decoded.event.data as EventData.Setup
         assertEquals("Vessel", setup.name)
         val encoded = codec.encode(decoded.event)
-        assertTrue(encoded.contains("\"v\":2"))
+        assertTrue(encoded.contains("\"v\":3"))
         assertTrue(encoded.contains("\"name\":\"Vessel\""))
     }
 
@@ -143,11 +143,11 @@ class EventCodecTest {
     }
 
     @Test
-    fun `a known v1 slip is written as v2 and an unknown v1 line stays v1`() {
+    fun `a known v1 slip is written as v3 and an unknown v1 line stays v1`() {
         val slip = "{\"v\":1,\"id\":\"s\",\"kind\":\"slip\",\"vesselId\":\"v1\"," +
             "\"localDate\":\"2026-01-02\",\"seq\":1,\"ts\":0,\"data\":{\"tankId\":0}}"
         val decoded = codec.decodeLine(slip) as DecodedLine.Known
-        assertTrue(codec.encode(decoded.event).contains("\"v\":2"))
+        assertTrue(codec.encode(decoded.event).contains("\"v\":3"))
 
         val note = "{\"v\":1,\"id\":\"n\",\"kind\":\"note\",\"vesselId\":\"v1\"," +
             "\"localDate\":\"2026-01-03\",\"seq\":2,\"ts\":0,\"data\":{\"text\":\"kept\"}}"
@@ -165,7 +165,7 @@ class EventCodecTest {
 
     @Test
     fun `v0 fails closed`() {
-        val older = codec.encode(events[0]).replace("\"v\":2", "\"v\":0")
+        val older = codec.encode(events[0]).replace("\"v\":3", "\"v\":0")
         val parsed = codec.decodeLog(older + "\n")
         assertTrue(parsed is ParsedLog.Malformed)
         assertTrue((parsed as ParsedLog.Malformed).message.contains("schema"))
@@ -210,5 +210,108 @@ class EventCodecTest {
         val event = TestEvents.slip("s", day(3), 0, 1, ts = 1_000_000L)
         val decoded = codec.decodeLine(codec.encode(event)) as DecodedLine.Known
         assertEquals(1_000_000L, decoded.event.ts)
+    }
+
+    @Test
+    fun `a v3 slip round-trips time, reason and chain fields`() {
+        val event = TestEvents.slip(
+            id = "s",
+            date = day(3),
+            tankId = 1,
+            seq = 4,
+            reason = "A long night",
+            time = TimeOfDay(23, 50),
+            chainId = "chain-1",
+            chainIndex = 1,
+        )
+        val line = codec.encode(event)
+        assertTrue(line.contains("\"v\":3"))
+        assertTrue(line.contains("\"reason\":\"A long night\""))
+        assertTrue(line.contains("\"time\":{\"hour\":23,\"minute\":50}"))
+        assertTrue(line.contains("\"chainId\":\"chain-1\""))
+        assertTrue(line.contains("\"chainIndex\":1"))
+        val decoded = codec.decodeLine(line) as DecodedLine.Known
+        assertEquals(event, decoded.event)
+        assertEquals(line, codec.encode(decoded.event))
+    }
+
+    @Test
+    fun `a v3 setup round-trips the optional time`() {
+        val event = TestEvents.setup(time = TimeOfDay(9, 5))
+        val line = codec.encode(event)
+        val decoded = codec.decodeLine(line) as DecodedLine.Known
+        assertEquals(TimeOfDay(9, 5), (decoded.event.data as EventData.Setup).time)
+        assertEquals(line, codec.encode(decoded.event))
+    }
+
+    @Test
+    fun `absent optional fields are omitted not null`() {
+        val setupLine = codec.encode(TestEvents.setup())
+        assertFalse(setupLine.contains("\"time\""))
+        val slipLine = codec.encode(TestEvents.slip("s", day(3), 0, 1, reason = null))
+        assertFalse(slipLine.contains("\"time\""))
+        assertFalse(slipLine.contains("\"reason\""))
+        assertFalse(slipLine.contains("\"chainId\""))
+        assertFalse(slipLine.contains("\"chainIndex\""))
+        assertFalse(slipLine.contains("null"))
+    }
+
+    @Test
+    fun `a v3 slip may omit its reason and still round-trip`() {
+        val event = TestEvents.slip("s", day(3), 0, 1, reason = null)
+        val line = codec.encode(event)
+        assertFalse(line.contains("\"reason\""))
+        val decoded = codec.decodeLine(line) as DecodedLine.Known
+        assertNull((decoded.event.data as EventData.Slip).reason)
+        assertEquals(line, codec.encode(decoded.event))
+    }
+
+    @Test
+    fun `a v2 slip migrates to v3 without inventing reason or time`() {
+        val v2 = "{\"v\":2,\"id\":\"s\",\"kind\":\"slip\",\"vesselId\":\"vessel\"," +
+            "\"localDate\":\"2026-01-04\",\"seq\":1,\"ts\":0,\"data\":{\"tankId\":0}}"
+        val decoded = codec.decodeLine(v2) as DecodedLine.Known
+        assertEquals(SCHEMA_VERSION, decoded.event.v)
+        val data = decoded.event.data as EventData.Slip
+        assertNull(data.reason)
+        assertNull(data.time)
+        assertNull(data.chainId)
+        assertNull(data.chainIndex)
+        val encoded = codec.encode(decoded.event)
+        assertTrue(encoded.contains("\"v\":3"))
+        assertFalse(encoded.contains("\"reason\""))
+        assertFalse(encoded.contains("\"time\""))
+    }
+
+    @Test
+    fun `a malformed time, reason or chain pair is rejected`() {
+        val base = "{\"v\":3,\"id\":\"s\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
+            "\"localDate\":\"2026-01-04\",\"seq\":1,\"ts\":0,\"data\":{\"tankId\":0,"
+        val bad = listOf(
+            "\"time\":{\"hour\":24,\"minute\":0}}}",
+            "\"time\":{\"hour\":10,\"minute\":60}}}",
+            "\"time\":{\"hour\":10}}}",
+            "\"time\":null}",
+            "\"reason\":\"   \"}",
+            "\"reason\":\"" + "x".repeat(121) + "\"}",
+            "\"chainId\":\"c\"}",
+            "\"chainIndex\":0}",
+            "\"chainId\":\" \",\"chainIndex\":0}",
+            "\"chainId\":\"c\",\"chainIndex\":-1}",
+            "\"chainId\":\"c\",\"chainIndex\":\"1\"}",
+        )
+        for (tail in bad) {
+            assertThrows(tail, LogParseException::class.java) { codec.decodeLine(base + tail) }
+        }
+    }
+
+    @Test
+    fun `reason length is counted in code points and allows emoji`() {
+        val reason = "\uD83D\uDD25".repeat(120)
+        val event = TestEvents.slip("s", day(3), 0, 1, reason = reason)
+        val decoded = codec.decodeLine(codec.encode(event)) as DecodedLine.Known
+        assertEquals(reason, (decoded.event.data as EventData.Slip).reason)
+        val tooLong = TestEvents.slip("s", day(3), 0, 1, reason = reason + "\uD83D\uDD25")
+        assertThrows(LogParseException::class.java) { codec.encode(tooLong) }
     }
 }

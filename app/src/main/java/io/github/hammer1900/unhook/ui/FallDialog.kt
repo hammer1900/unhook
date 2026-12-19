@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,8 +27,6 @@ import io.github.hammer1900.unhook.record.SlipRecord
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 import io.github.hammer1900.unhook.vessel.formatDays
 import io.github.hammer1900.unhook.vessel.toVesselView
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The fall: the loss as the title, the held days, the new rank and the vessel now. */
 @Composable
@@ -38,20 +35,30 @@ fun FallDialog(
     slip: SlipRecord,
     onDismiss: () -> Unit,
 ) {
+    FallDialog(state, listOf(slip), onDismiss)
+}
+
+@Suppress("LongMethod")
+@Composable
+fun FallDialog(
+    state: ReplayResult,
+    slips: List<SlipRecord>,
+    onDismiss: () -> Unit,
+) {
     val palette = LocalUnhookPalette.current
 
-    AlertDialog(
+    UnhookDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
         shape = RoundedCornerShape(24.dp),
         title = {
             Text(
-                text = fallTitle(slip),
+                text = fallTitle(slips),
                 style = MaterialTheme.typography.headlineMedium,
                 color = palette.text,
             )
         },
-        text = { FallContent(state = state, slip = slip) },
+        text = { FallContent(state = state, slips = slips) },
         confirmButton = {
             DialogAction(label = "Done", onClick = onDismiss)
         },
@@ -60,46 +67,96 @@ fun FallDialog(
 
 @Suppress("LongMethod")
 @Composable
-private fun FallContent(state: ReplayResult, slip: SlipRecord) {
+private fun FallContent(state: ReplayResult, slips: List<SlipRecord>) {
     val palette = LocalUnhookPalette.current
-    val date = slip.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val first = slips.first()
+    val last = slips.last()
+    val whenText = formatDateWithTime(first.date, first.time)
 
-    Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+    Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState())) {
         Text(
-            text = "Slip recorded.",
+            text = if (slips.size > 1) "Linked slips recorded." else "Slip recorded.",
             style = MaterialTheme.typography.labelSmall,
             color = palette.muted,
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            text = "${state.habitName} · ${slip.tankName}",
+            text = if (slips.size > 1) {
+                "${state.habitName} · ${slips.size} linked slips"
+            } else {
+                "${state.habitName} · ${first.tankName}"
+            },
             style = MaterialTheme.typography.titleMedium,
             color = palette.text,
         )
         Spacer(Modifier.height(6.dp))
-        Text(
-            text = buildAnnotatedString {
-                append("Held ")
-                withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
-                    append(slip.daysLost.toString())
+        if (slips.size == 1) {
+            val slip = first
+            Text(
+                text = buildAnnotatedString {
+                    append("Held ")
+                    withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
+                        append(slip.daysLost.toString())
+                    }
+                    append(if (slip.daysLost == 1) " day on $whenText." else " days on $whenText.")
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.text,
+            )
+        } else {
+            Text(
+                text = whenText,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.muted,
+            )
+            Spacer(Modifier.height(6.dp))
+            slips.forEachIndexed { index, slip ->
+                val line = buildAnnotatedString {
+                    append("${index + 1}. ${slip.tankName} · ")
+                    if (slip.alreadyDark) {
+                        append("already empty · rank held at ${slip.rankAfter.title}")
+                    } else {
+                        append("held ")
+                        withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
+                            append(slip.daysLost.toString())
+                        }
+                        append(if (slip.daysLost == 1) " day · " else " days · ")
+                        append(
+                            if (slip.rankBefore == slip.rankAfter) {
+                                "rank held at ${slip.rankAfter.title}"
+                            } else {
+                                "${slip.rankBefore.title} → ${slip.rankAfter.title}"
+                            },
+                        )
+                    }
                 }
-                append(" days on $date.")
-            },
-            style = MaterialTheme.typography.bodyLarge,
-            color = palette.text,
-        )
+                Text(
+                    text = line,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.text,
+                )
+            }
+        }
+        first.reason?.takeIf { it.isNotBlank() }?.let { reason ->
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "Reason: $reason",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.muted,
+            )
+        }
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "Now ${slip.rankAfter.title} · ${formatDays(slip.meanAfter)} days average.",
+            text = "Before ${formatDays(first.meanBefore)} days · ${first.rankBefore.title}.",
             style = MaterialTheme.typography.bodyMedium,
             color = palette.muted,
         )
         Text(
-            text = "Before ${formatDays(slip.meanBefore)} days · ${slip.rankBefore.title}.",
+            text = "Now ${formatDays(last.meanAfter)} days · ${last.rankAfter.title}.",
             style = MaterialTheme.typography.bodyMedium,
             color = palette.muted,
         )
-        if (slip.rankBefore == slip.rankAfter) {
+        if (first.rankBefore == last.rankAfter) {
             Text(
                 text = "The rank held.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -140,19 +197,32 @@ private fun FallContent(state: ReplayResult, slip: SlipRecord) {
     }
 }
 
-private fun fallTitle(slip: SlipRecord): String =
-    if (slip.rankBefore == slip.rankAfter) {
-        slip.rankAfter.title
-    } else {
-        "${slip.rankBefore.title} → ${slip.rankAfter.title}"
-    }
+private fun fallTitle(slips: List<SlipRecord>): String {
+    val before = slips.first().rankBefore
+    val after = slips.last().rankAfter
+    return if (before == after) after.title else "${before.title} → ${after.title}"
+}
 
 /** The quiet confirmation for a slip on an already-dark tank. No fall screen. */
 @Composable
 fun AlreadyDarkDialog(state: ReplayResult, slip: SlipRecord, onDismiss: () -> Unit) {
+    AlreadyDarkDialog(state, listOf(slip), onDismiss)
+}
+
+@Composable
+fun AlreadyDarkDialog(state: ReplayResult, slips: List<SlipRecord>, onDismiss: () -> Unit) {
     val palette = LocalUnhookPalette.current
-    val date = slip.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
-    AlertDialog(
+    val first = slips.first()
+    val last = slips.last()
+    val whenText = formatDateWithTime(first.date, first.time)
+    val body = if (slips.size == 1) {
+        "${state.habitName} · ${first.tankName} was already dark on $whenText. " +
+            "The slip is recorded; the rank held at ${last.rankAfter.title}."
+    } else {
+        "All ${slips.size} selected tanks were already dark on $whenText. " +
+            "The slips are recorded; the rank held at ${last.rankAfter.title}."
+    }
+    UnhookDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
         shape = RoundedCornerShape(24.dp),
@@ -164,12 +234,25 @@ fun AlreadyDarkDialog(state: ReplayResult, slip: SlipRecord, onDismiss: () -> Un
             )
         },
         text = {
-            Text(
-                text = "${state.habitName} · ${slip.tankName} was already dark on $date. " +
-                    "The slip is recorded; the rank held at ${slip.rankAfter.title}.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.text,
-            )
+            Column(
+                Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.text,
+                )
+                first.reason?.takeIf { it.isNotBlank() }?.let { reason ->
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "Reason: $reason",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.muted,
+                    )
+                }
+            }
         },
         confirmButton = {
             DialogAction(label = "Done", onClick = onDismiss)

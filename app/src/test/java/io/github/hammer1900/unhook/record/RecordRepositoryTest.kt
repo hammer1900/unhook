@@ -13,6 +13,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+@Suppress("LargeClass")
 class RecordRepositoryTest {
     @get:Rule
     val temp = TemporaryFolder()
@@ -109,19 +110,19 @@ class RecordRepositoryTest {
     fun `a slip needs a vessel, follows setup, is not future and names a tank`() {
         val repo = repository()
         assertThrows(InvalidRecordException::class.java) {
-            repo.slip("nope", 0, day(0), day(0), 0)
+            repo.slip("nope", 0, day(0), day(0), 0, reason = "test reason")
         }
 
         val state = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(5), day(5), 0)
         val vessel = state.vesselId
         assertThrows(InvalidRecordException::class.java) {
-            repo.slip(vessel, 0, day(4), day(5), 0)
+            repo.slip(vessel, 0, day(4), day(5), 0, reason = "test reason")
         }
         assertThrows(InvalidRecordException::class.java) {
-            repo.slip(vessel, 0, day(6), day(5), 0)
+            repo.slip(vessel, 0, day(6), day(5), 0, reason = "test reason")
         }
         assertThrows(InvalidRecordException::class.java) {
-            repo.slip(vessel, 9, day(5), day(5), 0)
+            repo.slip(vessel, 9, day(5), day(5), 0, reason = "test reason")
         }
     }
 
@@ -132,9 +133,9 @@ class RecordRepositoryTest {
         val state = repo.one(day(1))
         assertEquals("Solo", state.tanks.single().name)
         assertThrows(InvalidRecordException::class.java) {
-            repo.slip(vessel, 2, day(1), day(1), 0)
+            repo.slip(vessel, 2, day(1), day(1), 0, reason = "test reason")
         }
-        repo.slip(vessel, 0, day(1), day(1), 0)
+        repo.slip(vessel, 0, day(1), day(1), 0, reason = "test reason")
         assertEquals(listOf(0), repo.one(day(1)).tanks.map { it.days })
         assertEquals(Rank.PRISONER, repo.one(day(1)).rank)
     }
@@ -143,8 +144,8 @@ class RecordRepositoryTest {
     fun `a double confirmed slip leaves one empty tank`() {
         val repo = repository()
         val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
-        repo.slip(vessel, 0, day(5), day(5), 0)
-        repo.slip(vessel, 0, day(5), day(5), 0)
+        repo.slip(vessel, 0, day(5), day(5), 0, reason = "test reason")
+        repo.slip(vessel, 0, day(5), day(5), 0, reason = "test reason")
         assertEquals(0, repo.one(day(5)).tanks.first { it.id == 0 }.days)
     }
 
@@ -152,7 +153,7 @@ class RecordRepositoryTest {
     fun `undo is idempotent and removes the slip entirely`() {
         val repo = repository()
         val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
-        val slip = repo.slip(vessel, 0, day(3), day(3), 0)
+        val slip = repo.slip(vessel, 0, day(3), day(3), 0, reason = "test reason")
         assertTrue(repo.undo(vessel, slip.id, day(3), day(3), 0) != null)
         assertTrue(repo.one(day(3)).slips.isEmpty())
         assertNull(repo.undo(vessel, slip.id, day(3), day(3), 0))
@@ -178,7 +179,7 @@ class RecordRepositoryTest {
     fun `delete everything leaves an empty log and the next load is setup`() {
         val repo = repository()
         val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
-        repo.slip(vessel, 0, day(1), day(1), 0)
+        repo.slip(vessel, 0, day(1), day(1), 0, reason = "test reason")
         repo.deleteAll()
         assertEquals(0L, file.length())
         assertEquals(RecordLoad.Empty, repo.load(day(2)))
@@ -187,14 +188,14 @@ class RecordRepositoryTest {
     @Test
     fun `a future schema is read only and delete still works`() {
         val repo = repository()
-        val future = "{\"v\":3,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
+        val future = "{\"v\":4,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
             "\"localDate\":\"2026-01-01\",\"seq\":0,\"ts\":0,\"data\":{\"tankId\":0}}\n"
         file.writeText(future)
         val before = file.readBytes()
 
-        assertEquals(RecordLoad.ReadOnly(3), repo.load(day(1)))
+        assertEquals(RecordLoad.ReadOnly(4), repo.load(day(1)))
         assertThrows(ReadOnlyLogException::class.java) {
-            repo.slip("v", 0, day(1), day(1), 0)
+            repo.slip("v", 0, day(1), day(1), 0, reason = "test reason")
         }
         assertArrayEquals(before, file.readBytes())
 
@@ -242,7 +243,7 @@ class RecordRepositoryTest {
     fun `a malformed middle line reports its line number`() {
         val repo = repository()
         val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
-        repo.slip(vessel, 0, day(1), day(1), 0)
+        repo.slip(vessel, 0, day(1), day(1), 0, reason = "test reason")
         val lines = file.readLines()
         file.writeText(lines.first() + "\n{not json}\n" + lines.drop(1).joinToString("\n") + "\n")
         val load = repo.load(day(1))
@@ -255,7 +256,7 @@ class RecordRepositoryTest {
         val repo = repository()
         val first = repo.setup(Mode.SPLIT, "Mornings", listOf("A", "B", "C"), day(0), day(0), 0)
         val second = repo.setup(Mode.SPLIT, "Evenings", listOf("A", "B", "C"), day(0), day(0), 0)
-        repo.slip(first.vesselId, 0, day(1), day(1), 0)
+        repo.slip(first.vesselId, 0, day(1), day(1), 0, reason = "test reason")
 
         repo.deleteVessel(first.vesselId)
 
@@ -270,7 +271,7 @@ class RecordRepositoryTest {
     fun `deleting the last vessel empties the file and returns to setup`() {
         val repo = repository()
         val vessel = repo.setup(Mode.SPLIT, "Only", listOf("A", "B", "C"), day(0), day(0), 0)
-        repo.slip(vessel.vesselId, 0, day(1), day(1), 1234)
+        repo.slip(vessel.vesselId, 0, day(1), day(1), 1234, reason = "test reason")
 
         repo.deleteVessel(vessel.vesselId)
 
@@ -282,7 +283,7 @@ class RecordRepositoryTest {
     @Test
     fun `deleteVessel refuses a read-only future log without moving bytes`() {
         val repo = repository()
-        val future = "{\"v\":3,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
+        val future = "{\"v\":4,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
             "\"localDate\":\"2026-01-01\",\"seq\":0,\"ts\":0,\"data\":{\"tankId\":0}}\n"
         file.writeText(future)
         val before = file.readBytes()
@@ -295,7 +296,7 @@ class RecordRepositoryTest {
     fun `deleteVessel refuses a corrupt log without moving bytes`() {
         val repo = repository()
         val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0)
-        repo.slip(vessel.vesselId, 0, day(1), day(1), 0)
+        repo.slip(vessel.vesselId, 0, day(1), day(1), 0, reason = "test reason")
         val lines = file.readLines()
         file.writeText(lines.first() + "\n{not json}\n" + lines.drop(1).joinToString("\n") + "\n")
         val before = file.readBytes()
@@ -389,7 +390,7 @@ class RecordRepositoryTest {
 
         val text = file.readText()
         assertTrue(text.contains("\"id\":\"old-setup\",\"kind\":\"setup\",\"vesselId\":\"legacy\","))
-        assertTrue(text.contains("\"v\":2"))
+        assertTrue(text.contains("\"v\":3"))
         assertTrue(text.contains(v1Note))
         assertEquals(listOf("legacy"), repo.ready(day(20)).map { it.vesselId })
     }
@@ -403,10 +404,290 @@ class RecordRepositoryTest {
             "\"data\":{\"text\":\"kept\"}}"
         file.appendText(unknown + "\n")
 
-        repo.slip(vessel.vesselId, 0, day(1), day(1), 0)
+        repo.slip(vessel.vesselId, 0, day(1), day(1), 0, reason = "test reason")
 
         assertTrue(file.readText().contains(unknown))
         assertEquals(1, repo.one(day(2)).slips.size)
+    }
+
+    @Test
+    fun `setup with a start time anchors timed spans and refuses a future time`() {
+        val repo = repository()
+        val vessel = repo.setup(
+            mode = Mode.SPLIT,
+            habitName = "Timed",
+            tankNames = listOf("A", "B", "C"),
+            date = day(0),
+            today = day(0),
+            ts = 0,
+            startTime = TimeOfDay(23, 50),
+            now = TimeOfDay(23, 50),
+        ).vesselId
+
+        val early = (repo.load(day(1), TimeOfDay(0, 10)) as RecordLoad.Ready)
+            .vessels.single()
+        assertEquals(listOf(0, 0, 0), early.tanks.map { it.days })
+        val later = (repo.load(day(1), TimeOfDay(23, 50)) as RecordLoad.Ready)
+            .vessels.single()
+        assertEquals(listOf(1, 1, 1), later.tanks.map { it.days })
+        assertEquals("Timed", later.habitName)
+
+        assertThrows(InvalidRecordException::class.java) {
+            repo.setup(
+                mode = Mode.SPLIT,
+                habitName = "Future",
+                tankNames = listOf("A", "B", "C"),
+                date = day(0),
+                today = day(0),
+                ts = 0,
+                startTime = TimeOfDay(12, 0),
+                now = TimeOfDay(11, 59),
+            )
+        }
+        // The refused setup must not have moved the bytes.
+        assertEquals(vessel, (repo.load(day(1), TimeOfDay(23, 50)) as RecordLoad.Ready).vessels.single().vesselId)
+    }
+
+    @Test
+    fun `a slip reason is optional, normalized when present and rejects overlong and future time`() {
+        val repo = repository()
+        val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
+        val before = file.readBytes()
+
+        assertThrows(InvalidRecordException::class.java) {
+            repo.slip(vessel, 0, day(1), day(1), 0, reason = "x".repeat(121))
+        }
+        assertThrows(InvalidRecordException::class.java) {
+            repo.slip(
+                vesselId = vessel,
+                tankId = 0,
+                date = day(1),
+                today = day(1),
+                ts = 0,
+                reason = "Late",
+                time = TimeOfDay(12, 1),
+                now = TimeOfDay(12, 0),
+            )
+        }
+        assertArrayEquals(before, file.readBytes())
+
+        val plain = repo.slip(vessel, 0, day(1), day(1), 0, reason = "   ")
+        assertNull((plain.data as EventData.Slip).reason)
+        assertFalse(file.readText().contains("\"reason\""))
+        assertNull((repo.load(day(1)) as RecordLoad.Ready).vessels.single().slips.single().reason)
+
+        val event = repo.slip(
+            vesselId = vessel,
+            tankId = 1,
+            date = day(1),
+            today = day(1),
+            ts = 0,
+            reason = "  late\n\nnight\t  ",
+            time = TimeOfDay(12, 0),
+            now = TimeOfDay(12, 0),
+        )
+        val data = event.data as EventData.Slip
+        assertEquals("late night", data.reason)
+        assertEquals(TimeOfDay(12, 0), data.time)
+        assertTrue(file.readText().contains("\"reason\":\"late night\""))
+        assertTrue(file.readText().contains("\"time\":{\"hour\":12,\"minute\":0}"))
+        val state = (repo.load(day(1), TimeOfDay(12, 0)) as RecordLoad.Ready).vessels.single()
+        assertEquals(2, state.slips.size)
+        assertEquals("late night", state.slips.last().reason)
+        assertEquals(TimeOfDay(12, 0), state.slips.last().time)
+    }
+
+    @Test
+    fun `a linked slip batch writes all slips in one atomic save`() {
+        val repo = repository()
+        val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
+        val events = repo.slipMany(
+            vesselId = vessel,
+            tankIds = listOf(2, 0, 1),
+            date = day(5),
+            time = TimeOfDay(14, 5),
+            reason = "  same evening  ",
+            today = day(5),
+            now = TimeOfDay(14, 5),
+            ts = 123,
+        )
+
+        assertEquals(3, events.size)
+        assertEquals(listOf(1L, 2L, 3L), events.map { it.seq })
+        val chainIds = events.map { (it.data as EventData.Slip).chainId }.toSet()
+        assertEquals(1, chainIds.size)
+        assertTrue(chainIds.single() != null)
+        assertEquals(listOf(0, 1, 2), events.map { (it.data as EventData.Slip).chainIndex })
+        assertEquals(listOf(2, 0, 1), events.map { (it.data as EventData.Slip).tankId })
+        assertTrue(events.all { (it.data as EventData.Slip).reason == "same evening" })
+        assertEquals(4, file.readLines().count { it.isNotBlank() })
+
+        val state = (repo.load(day(5), TimeOfDay(14, 5)) as RecordLoad.Ready).vessels.single()
+        assertEquals(events.map { it.id }, state.slips.map { it.id })
+        assertEquals(listOf(0, 1, 2), state.slips.map { it.chainIndex })
+        assertEquals(5, state.slips.first().daysLost)
+    }
+
+    @Test
+    fun `a linked slip batch may omit the reason for every slip`() {
+        val repo = repository()
+        val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
+        val events = repo.slipMany(
+            vesselId = vessel,
+            tankIds = listOf(0, 2),
+            date = day(5),
+            time = null,
+            reason = "   ",
+            today = day(5),
+            now = TimeOfDay(14, 5),
+            ts = 0,
+        )
+
+        assertEquals(2, events.size)
+        assertTrue(events.all { (it.data as EventData.Slip).reason == null })
+        assertFalse(file.readText().contains("\"reason\""))
+        val state = (repo.load(day(5)) as RecordLoad.Ready).vessels.single()
+        assertTrue(state.slips.all { it.reason == null })
+        assertEquals(1, state.slips.map { it.chainId }.toSet().size)
+    }
+
+    @Test
+    fun `a failed linked batch leaves the original file untouched`() {
+        val repo = repository()
+        val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
+        val before = file.readBytes()
+        val broken = RecordRepository(
+            EventLogFile(file, openOutput = { throw java.io.IOException("disk full") }),
+        )
+        assertThrows(java.io.IOException::class.java) {
+            broken.slipMany(
+                vesselId = vessel,
+                tankIds = listOf(0, 1),
+                date = day(1),
+                time = null,
+                reason = "Same occasion",
+                today = day(1),
+                now = TimeOfDay(12, 0),
+                ts = 0,
+            )
+        }
+        assertArrayEquals(before, file.readBytes())
+        assertEquals(1, repo.ready(day(1)).size)
+        assertTrue((repo.load(day(1)) as RecordLoad.Ready).vessels.single().slips.isEmpty())
+    }
+
+    @Test
+    fun `a chain cannot repeat a tank or use together mode`() {
+        val repo = repository()
+        val split = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
+        assertThrows(InvalidRecordException::class.java) {
+            repo.slipMany(split, listOf(0, 0), day(1), null, "x", day(1), TimeOfDay(12, 0), 0)
+        }
+        val together = repo.setup(Mode.TOGETHER, "Solo", listOf(null), day(0), day(0), 0).vesselId
+        assertThrows(InvalidRecordException::class.java) {
+            repo.slipMany(together, listOf(0, 0), day(1), null, "x", day(1), TimeOfDay(12, 0), 0)
+        }
+        assertTrue(repo.slipMany(together, listOf(0), day(1), null, "x", day(1), TimeOfDay(12, 0), 0).isNotEmpty())
+    }
+
+    @Test
+    fun `a backdated chain preview equals the post-write record replay`() {
+        val repo = repository()
+        val vessel = repo.setup(
+            Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(12), 0,
+            startTime = TimeOfDay(9, 0), now = TimeOfDay(12, 0),
+        ).vesselId
+        repo.slip(
+            vesselId = vessel, tankId = 2, date = day(10), today = day(12), ts = 0,
+            reason = "Later", time = TimeOfDay(10, 0), now = TimeOfDay(12, 0),
+        )
+        val preview = repo.previewSlips(
+            vesselId = vessel,
+            tankIds = listOf(0, 1),
+            date = day(3),
+            time = TimeOfDay(14, 0),
+            today = day(12),
+            now = TimeOfDay(12, 0),
+        )
+        val events = repo.slipMany(
+            vesselId = vessel,
+            tankIds = listOf(0, 1),
+            date = day(3),
+            time = TimeOfDay(14, 0),
+            reason = "  Backdated\nchain  ",
+            today = day(12),
+            now = TimeOfDay(12, 0),
+            ts = 0,
+        )
+        val state = (repo.load(day(12), TimeOfDay(12, 0)) as RecordLoad.Ready).vessels.single()
+        val actual = state.slips.filter { it.id in events.map { e -> e.id } }
+        assertEquals(2, preview.size)
+        assertEquals(2, actual.size)
+        for (index in preview.indices) {
+            assertEquals(actual[index].daysLost, preview[index].daysLost)
+            assertEquals(actual[index].rankBefore, preview[index].rankBefore)
+            assertEquals(actual[index].rankAfter, preview[index].rankAfter)
+            assertEquals(actual[index].meanBefore, preview[index].meanBefore, 0.0)
+            assertEquals(actual[index].meanAfter, preview[index].meanAfter, 0.0)
+            assertEquals(actual[index].alreadyDark, preview[index].alreadyDark)
+        }
+        assertEquals("Backdated chain", actual.first().reason)
+        assertEquals(day(3), actual.first().date)
+        assertEquals(TimeOfDay(14, 0), actual.first().time)
+    }
+
+    @Test
+    fun `v2 lines migrate on the next save and old slips keep an absent reason`() {
+        val repo = repository()
+        val v2Setup = "{\"v\":2,\"id\":\"setup-old\",\"kind\":\"setup\",\"vesselId\":\"old\"," +
+            "\"localDate\":\"2026-01-01\",\"seq\":0,\"ts\":0,\"data\":{\"mode\":\"SPLIT\"," +
+            "\"name\":\"Old\",\"tanks\":[{\"id\":0,\"name\":\"A\"},{\"id\":1,\"name\":\"B\"}," +
+            "{\"id\":2,\"name\":\"C\"}]}}"
+        val v2Slip = "{\"v\":2,\"id\":\"slip-old\",\"kind\":\"slip\",\"vesselId\":\"old\"," +
+            "\"localDate\":\"2026-01-04\",\"seq\":1,\"ts\":0,\"data\":{\"tankId\":0}}"
+        file.writeText("$v2Setup\n$v2Slip\n")
+        val loaded = (repo.load(day(5)) as RecordLoad.Ready).vessels.single()
+        assertNull(loaded.slips.single().reason)
+        assertNull(loaded.slips.single().time)
+
+        repo.slip("old", 1, day(5), day(5), 0, reason = "New slip")
+        val text = file.readText()
+        val lines = text.lines().filter { it.isNotBlank() }
+        assertEquals(3, lines.size)
+        assertTrue(lines.all { it.contains("\"v\":3") })
+        assertTrue(lines[2].contains("\"reason\":\"New slip\""))
+        assertTrue(lines[1].contains("\"id\":\"slip-old\""))
+        assertFalse(lines[1].contains("\"reason\""))
+        val state = (repo.load(day(5)) as RecordLoad.Ready).vessels.single()
+        assertEquals(2, state.slips.size)
+        assertNull(state.slips.first().reason)
+        assertEquals("New slip", state.slips.last().reason)
+    }
+
+    @Test
+    fun `a corrupt log is never written and can still export or delete all`() {
+        val repo = repository()
+        val vessel = repo.setup(Mode.SPLIT, "Habit", listOf("A", "B", "C"), day(0), day(0), 0).vesselId
+        repo.slip(vessel, 0, day(1), day(1), 0, reason = "Test reason")
+        val lines = file.readLines()
+        file.writeText(lines.first() + "\n{not json}\n" + lines.drop(1).joinToString("\n") + "\n")
+        val before = file.readBytes()
+
+        val load = repo.load(day(2))
+        assertTrue(load is RecordLoad.Corrupt)
+        assertArrayEquals(before, file.readBytes())
+        assertThrows(CorruptLogException::class.java) {
+            repo.slip(vessel, 1, day(2), day(2), 0, reason = "Never")
+        }
+        assertArrayEquals(before, file.readBytes())
+
+        val output = ByteArrayOutputStream()
+        repo.exportTo(output)
+        assertArrayEquals(before, output.toByteArray())
+
+        repo.deleteAll()
+        assertEquals(0L, file.length())
+        assertEquals(RecordLoad.Empty, repo.load(day(2)))
     }
 
     @Test
@@ -465,7 +746,7 @@ class RecordRepositoryTest {
     @Test
     fun `a habit rename on a read-only log is refused before bytes move`() {
         val repo = repository()
-        val future = "{\"v\":3,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
+        val future = "{\"v\":4,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
             "\"localDate\":\"2026-01-01\",\"seq\":0,\"ts\":0,\"data\":{\"tankId\":0}}\n"
         file.writeText(future)
         val before = file.readBytes()

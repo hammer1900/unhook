@@ -19,6 +19,7 @@ object TestEvents {
         id: String = "setup",
         vesselId: String = VESSEL,
         seq: Long = 0,
+        time: TimeOfDay? = null,
     ): Event = Event(
         v = SCHEMA_VERSION,
         id = id,
@@ -31,6 +32,7 @@ object TestEvents {
             mode = mode,
             name = name,
             tanks = names.mapIndexed { index, tankName -> TankDef(index, tankName) },
+            time = time,
         ),
     )
 
@@ -42,6 +44,10 @@ object TestEvents {
         seq: Long,
         vesselId: String = VESSEL,
         ts: Long = 0,
+        reason: String? = "Test reason",
+        time: TimeOfDay? = null,
+        chainId: String? = null,
+        chainIndex: Int? = null,
     ): Event = Event(
         v = SCHEMA_VERSION,
         id = id,
@@ -50,7 +56,7 @@ object TestEvents {
         localDate = date,
         seq = seq,
         ts = ts,
-        data = EventData.Slip(tankId),
+        data = EventData.Slip(tankId, reason, time, chainId, chainIndex),
     )
 
     fun undo(

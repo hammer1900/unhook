@@ -128,12 +128,12 @@ class EventLogFileTest {
     fun `copyTo copies a future log without parsing it`() {
         val target = file()
         val future =
-            "{\"v\":3,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
+            "{\"v\":4,\"id\":\"x\",\"kind\":\"slip\",\"vesselId\":\"v\"," +
                 "\"localDate\":\"2026-01-01\",\"seq\":0,\"ts\":0,\"data\":{\"tankId\":0}}\n"
         target.writeText(future)
 
         val log = EventLogFile(target)
-        assertEquals(LogLoad.ReadOnly(3), log.load())
+        assertEquals(LogLoad.ReadOnly(4), log.load())
         val output = ByteArrayOutputStream()
         log.copyTo(output)
         assertEquals(future, output.toString(Charsets.UTF_8.name()))
@@ -152,7 +152,7 @@ class EventLogFileTest {
         assertEquals(6, loaded.events.size)
         val setup = loaded.events.first { it.kind == EventKinds.SETUP }.data as EventData.Setup
         assertEquals("Vessel", setup.name)
-        assertTrue(loaded.events.filter { it.data != null }.all { it.v == 2 })
+        assertTrue(loaded.events.filter { it.data != null }.all { it.v == 3 })
         val note = loaded.events.first { it.data == null }
         assertEquals(1, note.v)
 
@@ -168,7 +168,7 @@ class EventLogFileTest {
         val saved = target.readText()
         assertEquals(6, saved.lines().count { it.isNotBlank() })
         val setupLine = saved.lines().first { it.contains("\"kind\":\"setup\"") }
-        assertTrue(setupLine.contains("\"v\":2"))
+        assertTrue(setupLine.contains("\"v\":3"))
         assertTrue(setupLine.contains("\"name\":\"Vessel\""))
         val noteLine = saved.lines().first { it.contains("\"kind\":\"note\"") }
         assertTrue(noteLine.contains("\"v\":1"))

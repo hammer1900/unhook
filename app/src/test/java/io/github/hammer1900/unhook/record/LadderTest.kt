@@ -117,4 +117,36 @@ class LadderTest {
         assertEquals(20.0, meanOf(listOf(30, 30, 0)), 0.0)
         assertEquals(6.666, meanOf(listOf(0, 10, 10)), 0.001)
     }
+
+    @Test
+    fun `timed days use nominal civil minutes and fall back to calendar days`() {
+        val anchor = LocalDate.of(2026, 1, 1)
+        val next = anchor.plusDays(1)
+        assertEquals(0, daysBetween(anchor, TimeOfDay(15, 0), anchor, TimeOfDay(15, 0)))
+        assertEquals(1, daysBetween(anchor, TimeOfDay(15, 0), next, TimeOfDay(15, 0)))
+        assertEquals(0, daysBetween(anchor, TimeOfDay(23, 50), next, TimeOfDay(0, 10)))
+        assertEquals(0, daysBetween(anchor, TimeOfDay(15, 0), next, TimeOfDay(14, 59)))
+        assertEquals(0, daysBetween(anchor, TimeOfDay(15, 0), next, TimeOfDay(14, 0)))
+        // Either end untimed falls back to whole calendar days.
+        assertEquals(1, daysBetween(anchor, null, next, TimeOfDay(0, 10)))
+        assertEquals(1, daysBetween(anchor, TimeOfDay(23, 50), next, null))
+        // Negative spans clamp at zero.
+        assertEquals(0, daysBetween(next, TimeOfDay(15, 0), anchor, TimeOfDay(14, 0)))
+    }
+
+    @Test
+    fun `nominal timed days ignore the default time zone and DST dates`() {
+        val old = java.util.TimeZone.getDefault()
+        try {
+            val anchor = LocalDate.of(2026, 3, 7)
+            val after = LocalDate.of(2026, 3, 9)
+            val results = listOf("UTC", "America/New_York", "Asia/Tokyo").map { zone ->
+                java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone(zone))
+                daysBetween(anchor, TimeOfDay(15, 0), after, TimeOfDay(15, 0))
+            }
+            assertEquals(listOf(2, 2, 2), results)
+        } finally {
+            java.util.TimeZone.setDefault(old)
+        }
+    }
 }

@@ -15,22 +15,41 @@ in `../AGENTS.md`. They are not repeated here.
   minSdk 26, compile/target SDK 36.
 - Version `0.1.0` (versionCode 1) and `0.2.1` (versionCode 3), both tagged;
   GitHub releases live. The v0.2.0 tag exists but its draft release was withdrawn
-  before publication; 0.2.1 is the shipped build.
+  before publication; 0.2.1 is the shipped build. The working tree is
+  `0.3.0` (versionCode 4), a schema-v3 draft **not tagged, pushed or released**:
+  keep it drafted until the owner tests on the phone and says so.
 
 ## Status
 
-v2 implemented 2026-12-05; identity fixed 2026-12-07: the app is **unhook**, a
+The published identity is **unhook** (v2, 2026-12-05; identity 2026-12-07): a
 dark-only graphite/daylight record with the full-width shelf, day counts above,
 a filled action, the 56dp clock-arm seal and the drawn-down three-tank launcher.
 The Haiku shelf layout remains; the green palette, the paper-page refinement and
-the ink/lamplight palette were rejected. Per-vessel delete and the
-existing-progress start date are built, as are the habit/tank rename, the
-Chronicle row on the Home shelf and the average days held line (`0.2.1`,
-released). About/export UI and time-of-day are not built; the release path is
-built. The 2026-12-15 exhaustive device pass is retired by the 2026-12-17
-assurance policy below; phone-only checks remain dated baseline debt in
-[`docs/state.md`](docs/state.md). Detail: [`docs/state.md`](docs/state.md);
-model: [`docs/brief-v2.md`](docs/brief-v2.md).
+the ink/lamplight palette were rejected. 0.2.1 added per-vessel delete, the
+existing-progress start date, habit/tank rename, the Chronicle row on the Home
+shelf and average days held.
+
+**0.3.0 working draft (schema v3, 2026-12-17/18)** implements optional time of
+day, linked slips (ADR 0016), an optional slip reason — never required, empty
+box omits the field — with the backdated-preview fix (ADR 0017), the minimal
+Export record entry in the switcher plus the typed-`DELETE` Delete everything
+escape path on read-only/corrupt notices, the IME-safe dialog shell, and the UI
+fixes (notice
+insets, plain error copy, switcher hit target, placeholder contrast, form
+rules/headings, Before → Now receipt order, factual model copy). The
+final-artifact phone smoke, physical-phone gesture-nav/inset pass and
+final-tree v4/corrupt notice checks (debug injection) ran on the TECNO (API 33)
+2026-12-19; owner sign-off was given 2026-12-19 for tag/push/release. The first
+complete physical-phone TalkBack pass is deferred by owner decision 2026-12-19
+until after new updates; it remains baseline debt (no accessibility claim) and
+does not block the 0.3.0 release. Do not push tags other than one by name; an
+Orion submission/update still requires an explicit ask. Full About/export UI
+beyond the escape path, crisis/feedback and the app lock remain 0.4.0. The
+2026-12-15 exhaustive device pass is retired by the 2026-12-17 assurance policy
+below; phone-only checks remain dated baseline debt in
+[`docs/state.md`](docs/state.md). Detail:
+[`docs/state.md`](docs/state.md); model: [`docs/brief-v2.md`](docs/brief-v2.md);
+0.3.0: [`docs/brief-0.3.0.md`](docs/brief-0.3.0.md).
 
 ## Grill policy
 
@@ -69,6 +88,22 @@ model: [`docs/brief-v2.md`](docs/brief-v2.md).
   and default emulator images for layout canaries and behavioural smoke. There
   is no screenshot framework and no stored screenshots; the five Home states
   are a manual phone matrix. `ui/Previews.kt` holds the IDE preview matrix.
+- **Phone pass hygiene — TECNO KJ6 colour-correction shortcut (owner,
+  2026-12-18).** First thing on every phone touch: record the current
+  accessibility shortcut state, then turn off TECNO's colour-correction
+  floating shortcut (the pencil icon, an Accessibility floating button targeting
+  `com.android.server.accessibility/Daltonizer`). It sits over top-right app
+  controls (e.g. Setup Cancel) and can turn the whole screen grayscale, so never
+  test or screenshot with it on. Save the original values, then:
+  `settings get secure accessibility_button_targets` (expect
+  `com.android.server.accessibility/Daltonizer`) and
+  `settings get secure accessibility_button_mode` (expect `1`); clear the target
+  with `settings delete secure accessibility_button_targets`. Confirm
+  `accessibility_display_daltonizer_enabled=0` and that the SystemUI
+  `NAVIGATION_BAR_PANEL` overlay window is gone. When the phone work is done,
+  restore the shortcut exactly as it was:
+  `settings put secure accessibility_button_targets com.android.server.accessibility/Daltonizer`
+  (and the saved mode, normally `1`). Leave the phone as found.
 - Green means the JVM tests in [`docs/testing.md`](docs/testing.md) and the
   merged-manifest gate pass. The rank model and vessel geometry are
   JVM-testable; nothing needs a device for them.
@@ -90,9 +125,9 @@ about untested devices, versions, locales or assistive tech.
   (baseline), 35 (Android 15 edge-to-edge), 36 (target). Record each image build
   fingerprint. Flow: clean install → launch → Setup split (2 tanks) and together
   (1 tank) → slip → Are you sure? → fall receipt → Home rank/average line →
-  Chronicle entry → Rename → Home; corrupt and v3 read-only notices; system
+  Chronicle entry → Rename → Home; corrupt and v4 read-only notices; system
   bars/insets. One force-stop/relaunch keeps the log. Install over the exact
-  published previous GitHub artifact with seeded v1 and v2 logs (migrates /
+  published previous GitHub artifact with seeded v1, v2 and v3 logs (migrates /
   intact); verify the signing cert matches the published key; check the release
   manifest still has `allowBackup=false`, no `INTERNET`, and only the expected
   permissions. Use the same signed artifact/key for GitHub and Orion, or
@@ -113,7 +148,7 @@ about untested devices, versions, locales or assistive tech.
   mode → 35+36 inset pass and a physical phone gesture-nav pass (no exception:
   block without a phone); text input/keyboard → emulator keyboard pass at 1.0
   and 2.0, plus phone OEM keyboard when available; storage/schema/codec → seeded
-  v1/v2/v3/corrupt/empty fixtures, update-with-data, read-only and corrupt
+  v1/v2/v3/v4/corrupt/empty fixtures, update-with-data, read-only and corrupt
   notices (debug-build injection is acceptable; record the release-build
   limitation); semantics/labels/accessibility → TalkBack pass (blocks until the
   first pass exists); visual UI change → refresh store screenshots if visible.
@@ -184,17 +219,21 @@ is immutable.
 
 ## Code map
 
-- `record/` — `Event`/`EventData`, the `Rank` ladder table, `EventCodec`,
-  `EventLogFile`, `Replay`, `RecordRepository`, `AverageDaysHeld`.
+- `record/` — `Event`/`EventData` (v3), the `Rank` ladder table, `EventCodec`,
+  `EventLogFile`, `Replay` (including `previewSlips`), `ChronicleGroups`,
+  `RecordRepository`, `AverageDaysHeld`.
 - `vessel/` — pure `VesselGeometry`, display names and the accessible summary.
 - `ui/` — theme and bundled type, seal crest, 90-day cell glass, Home, Setup,
-  Rename, Record/Fall, Chronicle, notices, previews, the app shell.
+  Rename, Record/Fall, Chronicle, notices and escape dialogs, TimePicker,
+  previews, the app shell.
 - `buildSrc/` — the merged-manifest checker and gate task.
 - `docs/adr/0006-multiple-vessels-v2.md`, `0007-native-chrome-crest.md`,
   `0009-haiku-shelf.md`, `0010-phone-visual-proof.md`,
   `0011-graphite-daylight.md`, `0012-per-vessel-delete-and-start-date.md`,
-  `0013-seal-within-rank.md`, `0014-tank-cell-90.md` and
-  `0015-habit-rename.md` — the current model, visual and verification decisions.
+  `0013-seal-within-rank.md`, `0014-tank-cell-90.md`,
+  `0015-habit-rename.md`, `0016-linked-slips.md` and
+  `0017-schema-v3-time-reason.md` — the current model, visual and verification
+  decisions.
 
 ## Known traps
 
@@ -228,21 +267,51 @@ is immutable.
 - Champion fill is 1. Promotion resets the new rung to 0; each rung starts dark.
 - Setup is exactly once **per vessel**; a second setup for the same vessel fails,
   a new `vesselId` appends. Split has 2–10 tanks with ids `0..n-1`; together has
-  one. Mode, count, ids and start date are immutable; the habit name is
-  renameable (ADR 0015). The setup write must save `events + setup`, never a lone
-  setup. No rank, title, streak, fill or
-  glow field is ever encoded.
+  one. Mode, count, ids, start date and start time are immutable; habit and tank
+  names are renameable (ADR 0015). The setup write must save `events + setup`,
+  never a lone setup. No rank, title, streak, fill or glow field is ever encoded.
+- Optional time of day is payload only: `{hour, minute}` on setup and slip; both
+  fields present or omitted. Nominal civil minutes when both anchors and the
+  as-of end have a time (`max(0, floor((dateDiff×1440 + minuteDiff)/1440))`);
+  otherwise whole calendar days. No zone/DST; no midnight backfill; 23:50→00:10
+  is 0 days. The UI passes date + current time; the core never reads a clock.
+  Replay sort stays `(localDate, seq, id)`; time never reorders events.
+- A slip reason is optional and never locked behind a requirement: empty or
+  whitespace-only input records as no reason and omits the `reason` field from
+  new v3 events (never `""`). A present reason is normalized (trimmed,
+  whitespace/newlines collapsed) to 1–120 code points; historical/migrated
+  slips may omit it, and a blank-present or over-120 present reason fails
+  closed (corrupt/fail-closed). The form label is “Reason” with an empty
+  placeholder, no helper line and no “optional” wording. Shown in the
+  confirmation, receipt and Chronicle only when present.
+- Linked slips (ADR 0016): shared `chainId` + `chainIndex` on each slip, no
+  chain event/chainSize; one date/time/reason per occasion (cross-midnight is
+  two occasions); one atomic multi-line write (existing appendMany pattern);
+  one confirmation; one summary receipt; per-slip Chronicle rows grouped in
+  index order; average stays per slip; no chain-level undo. Single tank omits
+  chain fields; Together never links. UI copy says "linked slips", not "relapse".
+- Backdated preview must come from `Replay.previewSlips` (replay to chosen date/
+  time plus proposed events), never a second days/rank formula; preview equals
+  post-write replay.
 - No built-in habit preset. The user types the habit and component names; the
   private case is never shipped in the public source. Fixtures and screenshots
   use neutral names.
-- Export is a file, not a backup: there is no import yet. The repository has
-  export/delete methods; per-vessel delete is built in the switcher (ADR 0012);
-  the About/export UI is not built yet. When built, the copy must say an export is
-  not a restore path.
-- A future-schema log is read-only: recording disabled. The repository has
-  export/delete methods; the About UI is not built yet. When built, export and
-  delete-everything must work from a read-only file. A future file cannot lose
-  one vessel.
+- Export is a raw copy of the log, not a backup: there is no import. In 0.3.0
+  **Export record** is reachable from the switcher menu in the normal app, and
+  from the read-only/corrupt notices alongside Delete everything (system
+  document picker, raw bytes, cancel no-op, failing stream leaves the log
+  untouched). Delete everything requires typed `DELETE` (no-load empty write).
+  Copy states it includes reasons, is not a backup and cannot be imported. Full
+  About/crisis/feedback remains 0.4.0.
+- A future-schema log is read-only in the **whole file**: recording disabled;
+  no vessel is shown in part. Export raw bytes and delete-everything must work
+  without loading. A future file cannot lose one vessel. A corrupt file is
+  strictly no-write on open; notices stay generic and never show raw parser
+  text, JSON fragments, habits or reasons.
+- A downgrade to shipped 0.2.1 after the first v3 slip leaves 0.2.1 on its
+  buttonless read-only screen; no 0.3.0 change can fix that build. Owner
+  decision 2026-12-18: downgrading is out of scope and not a warning we carry;
+  do not add a manual downgrade check or release-note warning.
 - The vessel is Compose geometry, not an asset. A tank is a **cell**: squared
   shoulders, a terminal nub outside the glass, no cap, no internal bars; the
   seven absolute ticks stay. The in-app crest is the seal with seven **radial
@@ -312,15 +381,21 @@ is immutable.
 - `seq` after a delete is `max(survivor seq)+1`; it is not globally monotonic and
   replay does not need it to be.
 - Setup's `Started on` date defaults to today, allows any past date and rejects
-  the future. The start is immutable; the glass caps at 90 and the rank line
-  carries the real mean. A backdated start above 90 can lose a tank without
-  losing the rank, and the fall says so.
-- Setup's **How it works** dialog explains the vessel, the tanks, the slip, the
-  ladder, the 90-day glass and the local record. Keep it factual, with a plain
-  example (a habit with parts), no advice, no streak language and no private
-  case.
-- v1 migrates in memory: known v1 events become v2 on the next save; unknown v1
-  lines stay v1 byte-for-byte; mixed files are accepted; a v3 line is read-only.
+  the future. An optional `Time (optional)` row uses a 5-minute picker; today
+  with a time later than the UI's current time is refused. Start date and time
+  are immutable; existing vessels keep day-only anchors. The glass caps at 90
+  and the rank line carries the real mean. A backdated start above 90 can lose
+  a tank without losing the rank, and the fall says so.
+- Setup's **How it works** dialog explains the vessel, the tanks, the slip, time,
+  linked slips, the reason, the ladder, the 90-day glass and the local record.
+  Keep it factual, with a plain example (a habit with parts), no advice, no
+  streak language and no private case. Its static copy is not a reason to skip
+  updating the factual sentences when the model changes.
+- v1/v2 migrate in memory: known v1/v2 events become v3 on the next save with
+  new optional fields absent; unknown kinds stay byte-for-byte at their version;
+  mixed files are accepted; a v4 line is read-only for the whole file. Optional
+  reason on new slips: empty/blank omits the field; a present range/blank rule
+  applies to new writes and to decoding, while migrated slips may omit it.
 - The public repository is generic. Do not put the private motivating case in
   docs, fixtures, tests or commit messages. Keep it out of the repository.
 - The display name, package id and repository are `unhook`.

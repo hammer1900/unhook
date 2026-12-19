@@ -6,6 +6,6 @@ The rank is the average of the tank days: prisoner 0, peasant 3, freeman 7, sold
 
 For example: Social media detox is Instagram, TikTok, X, YouTube. Sobriety is Beer, Wine, Spirits, Bars, Parties. Sugar is Chocolate, Candy, Soda.
 
-Start from the date you began; past slips can be recorded with their dates. The Chronicle keeps every slip, the days lost and the rank before and after. Delete a vessel from the switcher; deleting the last one needs the name typed.
+Start from the date you began; past slips can be recorded with their dates. A slip can carry an optional time and a short reason, several tanks can slip together as linked slips, and Export record in the switcher saves a raw copy of the log. The Chronicle keeps every slip, the days lost, the reason when given and the rank before and after. Delete a vessel from the switcher; deleting the last one needs the name typed.
 
 Everything stays on the device: no account, no network, no analytics. The app is a record; it does not treat, cure or prescribe.

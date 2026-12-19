@@ -17,6 +17,7 @@ import io.github.hammer1900.unhook.record.Rank
 import io.github.hammer1900.unhook.record.ReplayResult
 import io.github.hammer1900.unhook.record.SlipRecord
 import io.github.hammer1900.unhook.record.TankState
+import io.github.hammer1900.unhook.record.TimeOfDay
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 import io.github.hammer1900.unhook.ui.theme.UnhookTheme
 import java.time.LocalDate
@@ -61,11 +62,14 @@ private fun previewSlip(): SlipRecord = SlipRecord(
     rankAfter = Rank.SQUIRE,
     alreadyDark = false,
     ts = System.currentTimeMillis(),
+    time = TimeOfDay(23, 45),
+    reason = "A test reason",
 )
 
 private fun previewActions() = HomeActions(
     selectVessel = {},
     newVessel = {},
+    exportRecord = {},
     recordSlip = {},
     openChronicle = {},
     renameVessel = {},
@@ -154,7 +158,8 @@ internal fun SetupSplitPreview() {
             hasVessels = true,
             busy = false,
             today = previewToday,
-            onBegin = { _, _, _, _ -> },
+            nowTime = TimeOfDay(12, 0),
+            onBegin = { _, _, _, _, _ -> },
             onCancel = {},
         )
     }
@@ -174,7 +179,8 @@ internal fun Setup320Preview() {
             hasVessels = false,
             busy = false,
             today = previewToday,
-            onBegin = { _, _, _, _ -> },
+            nowTime = TimeOfDay(12, 0),
+            onBegin = { _, _, _, _, _ -> },
             onCancel = {},
         )
     }
@@ -193,7 +199,15 @@ internal fun HowItWorksPreview() {
 internal fun RecordSlipPreview() {
     val state = previewState(listOf(0, 30, 30))
     UnhookTheme {
-        RecordSlipDialog(state, previewToday, busy = false, onDismiss = {}, onRecord = { _, _ -> })
+        RecordSlipDialog(
+            state = state,
+            events = emptyList(),
+            today = previewToday,
+            nowTime = TimeOfDay(12, 0),
+            busy = false,
+            onDismiss = {},
+            onRecord = { _, _, _, _ -> },
+        )
     }
 }
 

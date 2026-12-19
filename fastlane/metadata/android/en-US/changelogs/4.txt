@@ -1,0 +1,1 @@
+Optional time of day on starts and slips; several tanks can be linked in one ordered occasion; an optional reason note shown on the confirmation, receipt and Chronicle; Export record from the switcher; dialog and keyboard layout fixes.

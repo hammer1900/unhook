@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -38,7 +37,7 @@ fun DeleteVesselDialog(
     var typed by remember { mutableStateOf("") }
     val canDelete = !isLast || typed.trim() == label
 
-    AlertDialog(
+    UnhookDialog(
         onDismissRequest = onDismiss,
         containerColor = palette.surface,
         shape = RoundedCornerShape(24.dp),
@@ -64,11 +63,11 @@ fun DeleteVesselDialog(
                 Text(
                     text = if (isLast) {
                         "This is your only vessel. Deleting it removes the whole record from this " +
-                            "device. There is no backup or export yet. This cannot be undone."
+                            "device. There is no backup. This cannot be undone."
                     } else {
                         "This removes $label and every tank, its rank and its chronicle from this " +
-                            "device. Your other vessels are not affected. There is no backup or " +
-                            "export yet. This cannot be undone."
+                            "device. Your other vessels are not affected. There is no backup. " +
+                            "This cannot be undone."
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     color = palette.muted,
@@ -89,7 +88,7 @@ fun DeleteVesselDialog(
                             Text(
                                 text = "Habit name",
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = palette.muted.copy(alpha = 0.65f),
+                                color = palette.muted,
                             )
                         },
                         textStyle = MaterialTheme.typography.bodyLarge,

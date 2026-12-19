@@ -28,21 +28,22 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.hammer1900.unhook.record.ReplayResult
 import io.github.hammer1900.unhook.record.SlipRecord
 import io.github.hammer1900.unhook.record.averageDaysHeldLabel
+import io.github.hammer1900.unhook.record.chronicleGroups
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
-import java.time.format.DateTimeFormatter
-import java.time.format.FormatStyle
 
 /** The record: every slip, date, tank, lost days and rank change, newest first. */
 @Suppress("LongMethod")
@@ -53,8 +54,8 @@ fun ChronicleScreen(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalUnhookPalette.current
-    val slips = state.slips.asReversed()
-    val start = state.setupDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val groups = remember(state.slips) { chronicleGroups(state.slips) }
+    val start = formatDateWithTime(state.setupDate, state.setupTime)
 
     Scaffold(
         modifier = modifier
@@ -101,7 +102,7 @@ fun ChronicleScreen(
             HorizontalDivider(color = palette.line)
         },
     ) { padding ->
-        if (slips.isEmpty()) {
+        if (groups.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
                 Text(
                     text = "No slips recorded.",
@@ -123,8 +124,24 @@ fun ChronicleScreen(
                     vertical = 8.dp,
                 ),
             ) {
-                itemsIndexed(slips, key = { _, slip -> slip.id }) { index, slip ->
-                    ChronicleEntry(slip = slip, isLast = index == slips.lastIndex)
+                itemsIndexed(
+                    items = groups,
+                    key = { _, group -> group.first().chainId ?: group.first().id },
+                ) { groupIndex, group ->
+                    val isChain = group.size > 1 || group.first().chainId != null
+                    if (isChain) {
+                        Text(
+                            text = "Linked slips · ${group.size}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = palette.muted,
+                            modifier = Modifier.padding(start = 32.dp, top = 6.dp, bottom = 2.dp),
+                        )
+                    }
+                    val lastGroup = groupIndex == groups.lastIndex
+                    group.forEachIndexed { index, slip ->
+                        val lastOverall = lastGroup && index == group.lastIndex
+                        ChronicleEntry(slip = slip, isLast = lastOverall)
+                    }
                 }
                 item(key = "average") {
                     AverageDaysHeldRow(state.slips)
@@ -138,7 +155,7 @@ fun ChronicleScreen(
 @Composable
 private fun ChronicleEntry(slip: SlipRecord, isLast: Boolean) {
     val palette = LocalUnhookPalette.current
-    val date = slip.date.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val date = formatDateWithTime(slip.date, slip.time)
     val accent = if (slip.alreadyDark) palette.muted else palette.accent
 
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -207,6 +224,16 @@ private fun ChronicleEntry(slip: SlipRecord, isLast: Boolean) {
                     color = accent,
                 )
             }
+            slip.reason?.takeIf { it.isNotBlank() }?.let { reason ->
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Reason: $reason",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }
@@ -240,7 +267,7 @@ private fun RankPill(text: String, color: androidx.compose.ui.graphics.Color) {
             color = color,
             maxLines = 1,
             softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
         )
     }

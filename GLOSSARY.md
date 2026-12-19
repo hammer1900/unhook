@@ -2,7 +2,7 @@
 
 Terms are fixed here and used with these meanings in code, tests, ADRs and UI
 copy. The plant vocabulary is historical (ADR 0001/0002); the vessel and rank
-vocabulary below is current (ADR 0005, amended by ADR 0006/0007/0008/0009).
+vocabulary below is current (ADR 0005, amended by ADR 0006/0007/0008/0009/0016/0017).
 
 - **Vessel** — one habit: a required habit name, one tank in together mode or
   2–10 in split, and the light they hold. It is a drawing of the record, never a
@@ -19,9 +19,11 @@ vocabulary below is current (ADR 0005, amended by ADR 0006/0007/0008/0009).
   A vessel has 2–10 tanks in split mode and one in together mode.
 - **Start date** — the `setup` envelope date: the anchor for each fresh tank and
   the head of the Chronicle. Any past date, never the future; immutable once
-  saved. Days held are counted from it, excluding that day.
-- **Anchor** — the start date for a fresh tank, or that tank's last slip. Days
-  held are counted from the anchor, excluding the anchor day.
+  saved. A new vessel may also store an optional start time; existing vessels
+  keep a day-only start. Days held are counted from it, excluding that day.
+- **Anchor** — the start date or last slip for a tank, with its optional time.
+  Days held are counted from the anchor to the as-of end, excluding the anchor
+  day for day-only spans.
 - **Component** — the behaviour a tank stands for. In split the user names it if
   they want; the fallback is `Tank n`. In together the single tank uses the habit
   name.
@@ -29,8 +31,25 @@ vocabulary below is current (ADR 0005, amended by ADR 0006/0007/0008/0009).
 - **Split** — 2–10 tanks, one per component. The default and the only mode where
   a fall can slide.
 - **Clean day** — a calendar day after the anchor with no slip on that tank. The
-  anchor day itself is 0, not 1.
-- **Empty / dark** — a tank with zero clean days.
+  anchor day itself is 0, not 1. When both the anchor and the as-of end have a
+  time, days are whole 24-hour spans of nominal civil minutes instead; when
+  either end is untimed, whole calendar days are used, as before.
+- **Time of day** — an optional local hour and minute on a start or slip, stored
+  as payload and never a sort key. Both ends must have a time for nominal-minute
+  spans; no zone or DST is stored. 23:50 to 00:10 is 0 days; Monday 15:00 to
+  Tuesday 15:00 is 1 day. The UI passes the current date and time; the core
+  never reads a clock.
+- **Reason** — an optional short free-text note on a newly recorded slip (and
+  absent on historical migrated slips): an empty/whitespace box records as no
+  reason and omits the field; when present it is trimmed, whitespace collapsed,
+  1–120 code points, and a blank-present or over-long value fails closed. Shown
+  on confirmation, receipt and Chronicle only when present; copied into each
+  slip of a linked occasion.
+- **Linked slips / occasion** — two or more slips recorded in one ordered flow,
+  sharing a `chainId`, one date/time and one reason (or none). Each slip stays its own
+  event and keeps its own lost days and rank step; Together never links.
+- **Empty / dark** — a tank with zero clean days; under timed spans, `days == 0`
+  at the chosen date/time.
 - **Rank / title** — the name of the highest ladder rung whose threshold is at or
   below `floor(mean(tanks))`. The two words are synonyms for the rank. The habit
   name is **not** called a title. The rank is a motivational frame, not a method
@@ -74,22 +93,26 @@ vocabulary below is current (ADR 0005, amended by ADR 0006/0007/0008/0009).
   scar, cooldown or hidden counter is stored; the lost days are recorded.
 - **Lost days** — the clean days a tank held when it was emptied. They are shown
   crossed out and dated in the chronicle and on the fall screen.
-- **Average days held** — the mean of every slip's lost days, per vessel, over all
-  time: the sum divided by the slip count. A slip on an already-dark tank adds 0;
-  an undone slip does not count. It is the run, not the gap between slips. Shown
-  at the foot of the Chronicle; not stored.
+- **Average days held** — the mean of every slip's lost days, per vessel, over
+  all time: the sum divided by the slip count. A slip on an already-dark tank
+  adds 0; an undone slip does not count. A linked occasion counts each slip, not
+  the chain once. It is the run, not the gap between slips. Shown at the foot of
+  the Chronicle; not stored.
 - **Chronicle** — the derived per-vessel record of slips and rank changes at each
-  slip date: tank, date, days lost, rank before and after. A late slip recomputes
-  it; an undone slip disappears. Newest first on screen.
+  slip date: tank, date/time, days lost, reason when present, rank before and
+  after. Rows of a linked occasion are grouped under one marker in chain order;
+  groups are newest first. A late slip recomputes it; an undone slip disappears.
 - **Fall screen** — a state of the Record a slip flow, not another screen. It
-  names the habit, the lost rank, the days at the slip date, the tank, the date
-  and the current vessel. It gives no advice and no cheer. A slip on an
-  already-dark tank shows no fall screen.
+  names the habit, the lost rank, the days at the slip date, the tank, the date,
+  the reason when present and the current vessel. A linked occasion uses one
+  summary receipt. It gives no advice and no cheer. A slip on an already-dark
+  tank shows no fall screen.
 - **Derived** — computed from the event log on read. The rank, mean, fill and
   glow are derived and never stored as mutable fields.
-- **Event log** — the JSONL file that is the source of truth. It is append-only
-  except for delete-everything and per-vessel delete, which rewrite it. One
-  file holds every vessel; events carry `vesselId`. See ADR 0003/0006.
+- **Event log** — the JSONL file that is the source of truth, schema v3. It is
+  append-only except for delete-everything and per-vessel delete, which rewrite
+  it. One file holds every vessel; events carry `vesselId`. See ADR 0003/0006/
+  0016/0017.
 - **Undo** — historical. The sixty-second window was removed in 0.2.1 in favour
   of a Yes/No confirmation before the slip is written. A `slipUndone` line from an
   older build still removes its slip on replay; nothing in the app writes one now.
