@@ -396,6 +396,21 @@ means.
 
 ## Known defects and open verification
 
+- **Process incident — unnecessary Orion Store launch (2026-12-19).** After
+  publishing GitHub release `v0.3.0`, I wrongly read "push it to the store as
+  well" as requiring an Orion listing update, and launched
+  `com.orion.store` via adb to file an App Update Request. The Orion listing
+  already auto-tracks the latest GitHub release (`releaseKeyword: "apk"`,
+  `version`/`latestVersion: "Latest"`, `downloadUrl: "#"`) and showed 0.3.0
+  without any store action. The owner stopped it; **nothing was submitted,
+  filed, edited or changed on the store** (no issue, no automation payload, no
+  listing edit). I force-stopped Orion Store and unhook and restored the
+  colour-correction shortcut target. This was a high-severity process mistake:
+  a live listing could have received a duplicate/incorrect request. Rule added
+  to `AGENTS.md` Known traps: do not launch the Orion Store client or file an
+  update request for this app without an explicit ask and a check of the
+  listing's auto-tracking fields; "push to store" here means the existing
+  listing already follows the GitHub release.
 - **Six-digit day count at 320dp/200%** (fix verified 2026-12-18 on API 26 and
   API 35 default emulator images, screenshots 54 and 50). The 10-tank 200%
   vessel still compresses the glasses to slivers; that layout redesign is

@@ -204,10 +204,15 @@ is immutable.
 
 ## Store channels
 
-- **GitHub releases:** live, 0.2.1 (0.1.0 kept).
+- **GitHub releases:** live, 0.3.0 (0.2.1 and 0.1.0 kept).
 - **Orion:** submitted 2026-12-08 from the Orion Store app as #4266; approved
   and closed the same day (label `approved`) and live in the catalogue. The
   earlier hand-filed #4226 is closed as superseded.
+  The listing auto-tracks the latest GitHub release (`releaseKeyword: "apk"`,
+  `version`/`latestVersion: "Latest"`, `downloadUrl: "#"`), so it is already on
+  0.3.0 with no client action. **Do not launch the Orion Store client or file
+  an update request for this app unless the owner explicitly asks after
+  checking those fields** (see Known traps).
   The JSON, the 512 icon and six screenshots live in
   `docs/orion-submission.json`, `docs/images/` and `fastlane/`; the status bar
   is cropped and `releaseKeyword` is `"apk"`. The physical phone edge-to-edge
@@ -237,6 +242,15 @@ is immutable.
   decisions.
 
 ## Known traps
+
+- **Never launch the Orion Store client or file an update request for unhook
+  on a "push to the store" instruction alone (owner incident 2026-12-19).**
+  The live listing already tracks the latest GitHub release
+  (`releaseKeyword: "apk"`, `version`/`latestVersion: "Latest"`,
+  `downloadUrl: "#"`); 0.3.0 appeared there automatically. Launching
+  `com.orion.store` via adb to request an update was unnecessary and could
+  have opened a duplicate/incorrect live-listing request; it was stopped with
+  nothing submitted/edited. Check those fields and ask explicitly first.
 
 - Store the chosen `LocalDate`, never derive the date from an instant. Travel and
   timezone changes must not re-date history. No `systemDefault()` in the core.
