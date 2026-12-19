@@ -13,11 +13,10 @@ in `../AGENTS.md`. They are not repeated here.
   `unhook`. All three are fixed for the release.
 - Repo: <https://github.com/hammer1900/unhook> · GPL-3.0-or-later ·
   minSdk 26, compile/target SDK 36.
-- Version `0.1.0` (versionCode 1) and `0.2.1` (versionCode 3), both tagged;
-  GitHub releases live. The v0.2.0 tag exists but its draft release was withdrawn
-  before publication; 0.2.1 is the shipped build. The working tree is
-  `0.3.0` (versionCode 4), a schema-v3 draft **not tagged, pushed or released**:
-  keep it drafted until the owner tests on the phone and says so.
+- Version `0.1.0` (versionCode 1), `0.2.1` (versionCode 3) and `0.3.0`
+  (versionCode 4) are tagged; GitHub releases live. The v0.2.0 tag exists but
+  its draft release was withdrawn before publication; 0.3.0 is the shipped
+  build (released 2026-12-19; Orion update still requires an explicit ask).
 
 ## Status
 

@@ -23,15 +23,15 @@ time, reason and migration are ADR 0017.
 
 ## Status
 
-**0.2.1 is the latest published release.** **0.3.0 (schema v3) is implemented
-in the working tree, owner-signed 2026-12-19 for tag/push/release.** Non-phone
-release verification was completed 2026-12-19 (signed artifact, emulator smoke
-API 26/33/35/36, canaries, fixtures/install-over, store captures, release
-record); final-artifact phone smoke, the physical-phone gesture-nav/inset pass
-and final-tree v4/corrupt notice checks also ran on the TECNO 2026-12-19. The
-first complete physical-phone **TalkBack** pass is deferred by owner decision
-2026-12-19 until after new updates; it remains baseline debt (no accessibility
-claim).
+**0.3.0 (schema v3) is released 2026-12-19 as `v0.3.0`** (GitHub release,
+`unhook-v0.3.0-release.apk`, SHA-256 `ca1f492c…dfa`), owner-signed 2026-12-19.
+Non-phone release verification was completed 2026-12-19 (signed artifact,
+emulator smoke API 26/33/35/36, canaries, fixtures/install-over, store captures,
+release record); final-artifact phone smoke, the physical-phone gesture-nav/
+inset pass and final-tree v4/corrupt notice checks also ran on the TECNO
+2026-12-19. The first complete physical-phone **TalkBack** pass is deferred by
+owner decision 2026-12-19 until after new updates; it remains baseline debt (no
+accessibility claim). Orion update still requires an explicit ask.
 
 0.3.0 adds optional time of day, linked slips (ADR 0016), an optional slip
 reason — never required; an empty box omits the field — with the
@@ -50,7 +50,7 @@ unchanged. About/export-crisis/feedback and the opt-in app lock remain 0.4.0.
 | Repository | `hammer1900/unhook` |
 | Licence | GPL-3.0-or-later |
 | minSdk / target / compile | 26 / 36 / 36 |
-| Version | working draft `0.3.0`, versionCode 4, not tagged/released; latest published `0.2.1` (versionCode 3) |
+| Version | `0.3.0` (versionCode 4), released 2026-12-19; previous `0.2.1` (versionCode 3) |
 | Schema | v3; v1/v2 migrate on save; future v4 is read-only |
 | Base | `cortinico/kotlin-android-template` @ `8270dd1…` |
 | Tests | 172 JVM tests; 7 buildSrc gate tests |
@@ -433,20 +433,19 @@ means.
 
 ## Next
 
-Releases: **0.2.1 is the latest published**; **0.3.0 is the times and the links**
-— implemented in the working tree as schema v3 with time of day, linked slips,
-optional reason, backdated-preview fix, minimal escape path and the UI pass;
-owner-signed 2026-12-19 for tag/push/release, with the full physical-phone
+Releases: **0.3.0 is the latest published (2026-12-19)** — schema v3 with time
+of day, linked slips, optional reason, backdated-preview fix, minimal escape
+path and the UI pass; owner-signed and released, with the full physical-phone
 TalkBack pass deferred until after new updates. **0.4.0 is the exit and the
 lock** — full About (export/crisis/feedback/privacy/licence/version) and the
 opt-in app lock.
 
-1. **0.3.0 — ready to release (owner sign-off 2026-12-19).** Decisions and
-   ADRs are recorded (ADR 0016 linked slips; ADR 0017 schema v3/time/
-   optional-reason/migration). `./gradlew check assembleDebug` green (172 JVM
-   tests + 7 gate tests); non-phone release checks completed 2026-12-19:
-   signed artifact and cert, manifest, API 26/33/35/36 emulator smoke,
-   canaries, fixtures/install-over, store captures, release record
+1. **0.3.0 — released 2026-12-19 (tag `v0.3.0`).** Decisions and ADRs are
+   recorded (ADR 0016 linked slips; ADR 0017 schema v3/time/optional-reason/
+   migration). `./gradlew check assembleDebug` green (172 JVM tests + 7 gate
+   tests); non-phone release checks completed 2026-12-19: signed artifact and
+   cert, manifest, API 26/33/35/36 emulator smoke, canaries,
+   fixtures/install-over, store captures, release record
    [`releases/v0.3.0.md`](releases/v0.3.0.md). Final-artifact phone smoke,
    physical-phone gesture-nav/inset pass and final-tree v4/corrupt notice
    checks completed on the TECNO (API 33) 2026-12-19. Full physical-phone
