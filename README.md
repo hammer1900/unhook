@@ -36,6 +36,14 @@ A slip can carry an optional time and a short reason; leaving either out records
 
 The fall screen shows the tank, the days it took and the rank before and after. Nothing is written until you answer Yes to “Are you sure?”. A slip on an already empty tank is written down and moves no rank.
 
+## Linked slips
+
+<p align="center">
+  <img src="docs/images/07-linked-slips.png" width="260" alt="The Are you sure? confirmation for two linked slips on Steps: Evening and Walk each held 30 days, squire to prisoner, average 20 to 0 days.">
+</p>
+
+Pick two or more tanks in one flow to record linked slips from one occasion. They share one date, optional time and optional reason; one confirmation writes them together as one summary receipt, and each slip keeps its own row in the Chronicle, grouped in the order you picked. Together has one tank, so it never links.
+
 ## The record
 
 Each vessel keeps its own chronicle, newest first: the date and optional time, the tank, the days lost, the reason when given, and the rank before and after. Linked slips stay grouped in order. At its foot it shows the average days held — the lost days summed and divided by the number of slips. A slip recorded with a past date is written at that date and the chronicle is recomputed. There is no in-app undo; the confirmation comes before the write. Nothing is stored as a streak; the chronicle is read from the log each time.
