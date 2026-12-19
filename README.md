@@ -20,7 +20,7 @@ An Android app that keeps one record for each habit you are stepping away from. 
 
 | A vessel | A slip | The chronicle |
 | --- | --- | --- |
-| <img src="docs/images/01-vessel.png" width="200" alt="Evening scroll, a split vessel at knight: four tanks at 55, 40, 22 and 10 days"> | <img src="docs/images/02-slip.png" width="200" alt="The fall after a slip on Work: knight to soldier, with the reason late night"> | <img src="docs/images/04-chronicle.png" width="200" alt="The Evening scroll chronicle with dates, times and reasons"> |
+| <img src="docs/images/01-vessel.png" width="240" alt="Evening scroll, a split vessel at knight: four tanks at 55, 40, 22 and 10 days"> | <img src="docs/images/02-slip.png" width="240" alt="The Are you sure? confirmation before a slip on Work: it empties the tank, held 56 days on Dec 19, 2026, knight to soldier, with the reason late night"> | <img src="docs/images/04-chronicle.png" width="240" alt="The Evening scroll chronicle with dates, times and reasons"> |
 
 ## The vessel
 
@@ -32,11 +32,15 @@ Each tank keeps its own count above the glass. The rank under the name is the av
 
 A slip empties one tank. The other tanks keep their days, so one bad evening does not erase the whole record. The rank falls to what the new average says.
 
+A slip can carry an optional time and a short reason; leaving either out records the slip without it. Select several tanks in one flow to record linked slips from one occasion: they share a date, time and reason, are written together, and stay grouped in the chronicle.
+
 The fall screen shows the tank, the days it took and the rank before and after. Nothing is written until you answer Yes to “Are you sure?”. A slip on an already empty tank is written down and moves no rank.
 
 ## The record
 
-Each vessel keeps its own chronicle, newest first: the date, the tank, the days lost, and the rank before and after. At its foot it shows the average days held — the lost days summed and divided by the number of slips. A slip recorded with a past date is written at that date and the chronicle is recomputed. There is no in-app undo; the confirmation comes before the write. Nothing is stored as a streak; the chronicle is read from the log each time.
+Each vessel keeps its own chronicle, newest first: the date and optional time, the tank, the days lost, the reason when given, and the rank before and after. Linked slips stay grouped in order. At its foot it shows the average days held — the lost days summed and divided by the number of slips. A slip recorded with a past date is written at that date and the chronicle is recomputed. There is no in-app undo; the confirmation comes before the write. Nothing is stored as a streak; the chronicle is read from the log each time.
+
+Export record in the switcher writes the raw log to a file you pick; it is not a backup and there is no import. Delete a vessel from the switcher; deleting the last vessel needs its habit name typed.
 
 ## The start
 
@@ -90,10 +94,13 @@ No. The app has no `INTERNET` permission and asks for no runtime permissions. Th
 Nothing. No ads, no analytics, no accounts. GPL-3.0-or-later.
 
 **What happens to my record if I uninstall or change phones?**
-The record is one local file in the app's private storage, with no backup. Uninstalling removes it; a new phone starts a new one.
+The record is one local file in the app's private storage, with no backup or sync. Export record copies the raw log to a file you pick, but there is no import. Uninstalling or clearing the app removes the record; a new phone starts a new one.
 
 **What happens when I slip?**
-A slip empties one tank. In split, the other tanks keep their days and the rank falls to the new average. In together, a slip empties the vessel and the rank is prisoner.
+A slip empties one tank. In split, the other tanks keep their days and the rank falls to the new average. In together, a slip empties the vessel and the rank is prisoner. A slip can carry an optional time and reason; select several tanks to record linked slips from one occasion.
+
+**Can I start from a past date?**
+Yes. Setup takes today or any past date as the start, and past slips can be recorded with their own dates. The chronicle is recomputed at each slip date. The start date and mode stay fixed for that vessel.
 
 **Why are there no ready-made habits?**
 There are no built-in habits. You name the habit and its parts.

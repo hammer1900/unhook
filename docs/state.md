@@ -338,6 +338,18 @@ means.
 
 ## Built
 
+- **Public page refresh, 2026-12-19.** README brought in line with 0.3.0:
+  optional time/reason, linked slips, Export record, per-vessel delete, past
+  start date, wider screenshot table. `docs/index.html` drops the stale “an
+  undo removes it” line for the no-undo confirmation wording, adds time/reason
+  and linked slips to the slip and chronicle copy, and adds a native `<details>`
+  Questions section before the close (nine questions, static HTML, no JS).
+  `docs/images/02-slip.png` and its fastlane copy are temporarily the “Are you
+  sure?” confirmation from the shipped signed 0.3.0 artifact on API 36
+  (neutral demo log, cropped 1080×1731). The 0.3.0 fall receipt’s `The vessel
+  now` box squashes tanks (92dp-wide cells in a 110dp-tall box); fix the vessel
+  layout in the next app release before restoring the receipt capture.
+  `og.png` remains stale (old tanks and copy) pending a refresh.
 - **The public page.** 2026-12-10: README rebuilt with three badges, a Download
   line, a screenshot table, a worked Install section (SHA-256 plus optional
   `apksigner`), a Questions section and one privacy line the other surfaces

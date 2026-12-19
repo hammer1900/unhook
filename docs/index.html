@@ -68,11 +68,12 @@
       <div class="section-copy">
         <h2 id="slip-title">A slip empties one tank.</h2>
         <p>Split gives a habit two to ten tanks. The others keep their days; the rank takes the new average.</p>
+        <p>A slip can carry an optional time and a short reason. Pick several tanks to record linked slips from one occasion.</p>
         <p>Together is one tank and a cliff: a slip empties the vessel.</p>
       </div>
       <figure class="shot">
-        <img src="images/02-slip.png" width="1080" height="1731" alt="The fall after a slip on Work: knight to soldier, 56 days lost, before 32.8 and now 18.8 days, reason late night." loading="lazy">
-        <figcaption>The rest hold their count.</figcaption>
+        <img src="images/02-slip.png" width="1080" height="1731" alt="The Are you sure? confirmation before a slip on Work: it empties the tank, held 56 days on Dec 19, 2026, knight to soldier, with the reason late night." loading="lazy">
+        <figcaption>The confirmation comes before the write.</figcaption>
       </figure>
     </div>
   </section>
@@ -106,8 +107,8 @@
     <div class="container split">
       <div class="section-copy">
         <h2 id="chronicle-title">The dates stay honest.</h2>
-        <p>Read from the log each time, newest first: date, tank, days lost, rank before and after.</p>
-        <p>A late slip is written at its date; an undo removes it.</p>
+        <p>Read from the log each time, newest first: date and optional time, tank, days lost, reason when given, and rank before and after. Linked slips stay grouped in order.</p>
+        <p>A late slip is written at its date and the chronicle is recomputed. There is no in-app undo; the confirmation comes before the write.</p>
       </div>
       <figure class="shot">
         <img src="images/04-chronicle.png" width="1080" height="1731" alt="The Evening scroll chronicle: Work lost 56 days with reason late night, News lost 60 days with reason tired, and older entries with dates and times." loading="lazy">
@@ -140,6 +141,96 @@
     </div>
   </section>
 
+  <section class="section questions" id="questions" aria-labelledby="questions-title">
+    <div class="container">
+      <h2 id="questions-title">Questions.</h2>
+      <p class="questions-intro">The record, the slip, the file and the install, answered plainly.</p>
+      <div class="faq">
+        <details class="faq-item">
+          <summary>
+            <span>What is unhook?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>unhook is a quiet Android record of the days you stay away from a habit. One vessel holds one habit, with a tank for each of its parts; the rank is the average of the tank days. The record stays on the device as one local file.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>Does it need the internet or an account?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>No. The app has no INTERNET permission and asks for no runtime permissions. There are no accounts, ads, analytics or cloud backup; the record is one local file.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>How does the rank work?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>The rank is the highest rung at or below the average of the tank days: prisoner 0, peasant 3, freeman 7, soldier 12, squire 20, knight 30, banneret 45, champion 90. All tanks empty is prisoner, and nothing is carried as debt. The glass is a 90-day scale; the day count continues above 90.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>What happens when I slip?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>In split mode a slip empties one tank. The others keep their days, and the rank falls to the new average. Together is one tank and a cliff: a slip empties the vessel and the rank is prisoner. A slip on an already empty tank is recorded and moves no rank.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>Can I record a time, a reason, or several tanks at once?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>Yes. A slip can carry an optional time and a short reason of up to 120 characters. Select several tanks in one flow to record linked slips from the same occasion: they share one date, time and reason, are written together, and appear grouped in the Chronicle.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>Can I start from a past date?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>Yes. Setup takes the Started on date as today or earlier, and past slips can be recorded with their own dates. The Chronicle is recomputed at each slip date. The start date and mode stay fixed for that vessel.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>How do I export, back up, or delete a vessel?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>Export record in the switcher writes a raw copy of the log to a file you pick. It is the record, not a backup: there is no import, so it cannot be restored into the app. Delete a vessel from the switcher; deleting the last one needs its habit name typed. A read-only or corrupt log offers Export record and Delete everything instead.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>Is it free and open source, and where do I install it?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>unhook is free and open source under GPL-3.0-or-later; the source is on GitHub. The signed APK is on the latest GitHub release and in Orion Store for Android 8.0 or newer. There is no Play Store listing and no account.</p>
+          </div>
+        </details>
+        <details class="faq-item">
+          <summary>
+            <span>Is this medical advice?</span>
+            <span class="faq-mark" aria-hidden="true"></span>
+          </summary>
+          <div class="faq-answer">
+            <p>No. It is a record and a title, not medical advice. It does not treat, cure, prescribe or promise an outcome.</p>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
   <section class="close" id="download" aria-labelledby="download-title">
     <div class="container close-grid">
       <div class="close-copy">
@@ -168,6 +259,7 @@
       <p class="footer-note">A record, not medical advice. GPL-3.0-or-later.</p>
     </div>
     <nav class="footer-links" aria-label="Elsewhere">
+      <a href="#questions">Questions</a>
       <a href="https://github.com/hammer1900/unhook">Source</a>
       <a href="https://github.com/hammer1900/unhook/releases">Releases</a>
       <a href="https://github.com/hammer1900/unhook#install">Install</a>

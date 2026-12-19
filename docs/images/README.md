@@ -6,7 +6,7 @@ are cropped; each image is 1080×1731. The content is the generated v3 demo set
 with reasons, times and linked slips only.
 
 - `01-vessel.png` — Evening scroll, split at knight (4 tanks)
-- `02-slip.png` — the fall after a slip on Work (knight → soldier), with reason
+- `02-slip.png` — the “Are you sure?” confirmation for a slip on Work (held 56 days, knight → soldier), a temporary replacement for the fall receipt whose mini vessel is squashed in 0.3.0
 - `03-ninety-days.png` — Stretch together at champion (95 days, glass capped at 90)
 - `04-chronicle.png` — the Evening scroll chronicle with dates, times and reasons
 - `05-setup-top.png` — Setup: mode, habit, start date
