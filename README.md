@@ -13,7 +13,7 @@ An Android app that keeps one record for each habit you are stepping away from. 
 · Android 8.0+ · 8.7 MB · signed
 
 <p align="center">
-  <img src="docs/images/03-ninety-days.png" width="260" alt="Stretch, a together vessel at champion: one tank at 95 days, the crest ringed in gold.">
+  <img src="docs/images/03-ninety-days.png?v=2" width="260" alt="Social detox, a split vessel at champion: Facebook, Instagram and TikTok each at 95 days, the crest ringed in gold.">
 </p>
 
 ## What it looks like

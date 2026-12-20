@@ -147,9 +147,9 @@ also checks both backup rule files and the root/file domains. The wiring runs on
 - 2026-12-06 comparison pass: Senior, Haiku and Palette builds on the TECNO
   360×820 dark, API 33, with the same generated eight-vessel record. The Haiku
   shelf was chosen and is now the main `unhook` build. The 320dp/200% pass, the
-  fall and undo, 2 and 10 tanks, TalkBack, the ADR 0004 release pass and an API
+  fall and undo, 2 and 10 tanks, the ADR 0004 release pass and an API
   35/36 edge-to-edge check are still owed.
-- The live phone is the proof for hardware legibility, OEM insets/TalkBack/Gboard
+- The live phone is the proof for hardware legibility, OEM insets/Gboard
   and the visual identity; default emulator images are behavioral and layout
   proof (see the Assurance policy in `AGENTS.md`).
 
@@ -158,8 +158,9 @@ also checks both backup rule files and the root/file domains. The wiring runs on
 - Canvas paint output, colour and visual quality: the device pass.
 - Storage Access Framework export sheet: JVM covers raw byte copy, cancel and
   failing streams; the system picker and device UI stay manual.
-- TalkBack order, touch-target sizing, IME behavior and back handling: manual
-  device checks (phone-only for TalkBack).
+- Touch-target sizing, IME behavior and back handling: manual device checks.
+  TalkBack / screen-reader passes are not a gate (owner decision 2026-12-19);
+  accessible labels remain normal code hygiene.
 
 ## Schema v3 (0.3.0)
 
@@ -202,7 +203,7 @@ also checks both backup rule files and the root/file domains. The wiring runs on
   new record/confirm/receipt/Chronicle content reachable by scrolling; API 26
   and API 35 both required before release. Existing sliver-layout redesign is
   deferred, not hidden.
-- Phone-only before release: first TalkBack pass over switcher, ordered picker,
-  time/reason fields, confirmations, receipts, notices and delete; physical
-  gesture-nav/inset pass for API 35/36; emulator keyboard at 1.0/2.0 plus phone
-  OEM keyboard when available; manual ADR 0010 matrix; neutral demo screenshots.
+- Phone-only before release: physical gesture-nav/inset pass for API 35/36;
+  emulator keyboard at 1.0/2.0 plus phone OEM keyboard when available; manual
+  ADR 0010 matrix; neutral demo screenshots. TalkBack is not a gate (owner
+  decision 2026-12-19); no accessibility claim.

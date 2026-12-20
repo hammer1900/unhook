@@ -3,6 +3,10 @@
 Cross-app rules (push consent, secrets, public-repo privacy, store process) are
 in `../AGENTS.md`. They are not repeated here.
 
+Test phone access — the phone is on Wi-Fi (not USB), `adb devices` starts
+empty, and the SDK adb must be pinned — read [`../phone-access.md`](../phone-access.md)
+before saying there is no device.
+
 ## Identity
 
 - A quiet Android record of the habits you are stepping away from: each habit is
@@ -40,10 +44,9 @@ insets, plain error copy, switcher hit target, placeholder contrast, form
 rules/headings, Before → Now receipt order, factual model copy). The
 final-artifact phone smoke, physical-phone gesture-nav/inset pass and
 final-tree v4/corrupt notice checks (debug injection) ran on the TECNO (API 33)
-2026-12-19; owner sign-off was given 2026-12-19 for tag/push/release. The first
-complete physical-phone TalkBack pass is deferred by owner decision 2026-12-19
-to the very last update (lowest priority); it remains baseline debt (no
-accessibility claim) and does not block the 0.3.0 release. Do not push tags
+2026-12-19; owner sign-off was given 2026-12-19 for tag/push/release. The
+TalkBack pass is not a gate (owner decision 2026-12-19): no screen-reader pass
+is required and the app makes no accessibility claim. Do not push tags
 other than one by name; Orion submissions/edits still require an explicit ask. Full About/export UI
 beyond the escape path, crisis/feedback and the app lock remain 0.4.0. The
 2026-12-15 exhaustive device pass is retired by the 2026-12-17 assurance policy
@@ -90,7 +93,9 @@ below; phone-only checks remain dated baseline debt in
   is no screenshot framework and no stored screenshots; the five Home states
   are a manual phone matrix. `ui/Previews.kt` holds the IDE preview matrix.
 - **Phone pass hygiene — TECNO KJ6 colour-correction shortcut (owner,
-  2026-12-18).** First thing on every phone touch: record the current
+  2026-12-18).** Reach the phone per [`../phone-access.md`](../phone-access.md)
+  (Wi-Fi, pin SDK adb, `adb connect`; `adb devices` starts empty). First thing
+  on every phone touch: record the current
   accessibility shortcut state, then turn off TECNO's colour-correction
   floating shortcut (the pencil icon, an Accessibility floating button targeting
   `com.android.server.accessibility/Daltonizer`). It sits over top-right app
@@ -138,12 +143,12 @@ about untested devices, versions, locales or assistive tech.
   portrait, 200% font, 10-tank split, six-digit day count (support ceiling
   999999 days); 800dp landscape at 1.0; one rotation mid-flow on API 35.
 - Phone-only evidence, never closed by an emulator: Lora/hardware legibility,
-  OEM cutouts/gesture-nav conflicts, Gboard/IME resize and pan, TalkBack speech
-  and order, touch feel, and the ADR 0010 manual visual matrix. Until a real
-  phone pass exists, `docs/state.md` lists these as dated baseline debt; no
-  listing claims "works on other devices", "tested on Android 8–16" or
-  "accessible". Permitted: "Requires Android 8.0 or newer", plus actual
-  emulator/phone evidence once a release record exists.
+  OEM cutouts/gesture-nav conflicts, Gboard/IME resize and pan, touch feel, and
+  the ADR 0010 manual visual matrix. Until a real phone pass exists,
+  `docs/state.md` lists these as dated baseline debt; no listing claims "works
+  on other devices", "tested on Android 8–16" or "accessible". Permitted:
+  "Requires Android 8.0 or newer", plus actual emulator/phone evidence once a
+  release record exists.
 - Change-forced checks (block release until done): fonts/text/Canvas/day labels/
   rank/seal → 26+35 320dp/200% canary; insets/system bars/edge-to-edge/navigation
   mode → 35+36 inset pass and a physical phone gesture-nav pass (no exception:
@@ -151,8 +156,11 @@ about untested devices, versions, locales or assistive tech.
   and 2.0, plus phone OEM keyboard when available; storage/schema/codec → seeded
   v1/v2/v3/v4/corrupt/empty fixtures, update-with-data, read-only and corrupt
   notices (debug-build injection is acceptable; record the release-build
-  limitation); semantics/labels/accessibility → TalkBack pass (blocks until the
-  first pass exists); visual UI change → refresh store screenshots if visible.
+  limitation); visual UI change → refresh store screenshots if visible.
+- TalkBack / screen-reader passes are not a gate (owner decision 2026-12-19):
+  no screen-reader pass is required and no accessibility claim is made.
+  Accessible labels and content descriptions remain normal code hygiene, not a
+  release gate.
 - Exceptions are per release, dated, scoped to one previously-passed check, and
   name the residual user-visible risk and forcing trigger; never-verified checks
   are baseline debt, not exceptions. No auto-renewal past two releases without

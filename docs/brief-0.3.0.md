@@ -39,8 +39,8 @@ Pinned payload/time/chain/migration decisions live in ADR 0016 and ADR 0017.
   unknown kinds, long reason/time/chain/preview cases.
 - Emulator smoke API 26, 33, 35, 36; 320dp/200% 10-tank six-digit canary on 26
   and 35; 800dp landscape; one rotation.
-- First physical-phone **TalkBack** pass covering the switcher, ordered picker,
-  time field, optional reason field, confirmations, receipts, notices and delete.
+- TalkBack pass: not a gate (owner decision 2026-12-19; no screen-reader pass
+  required; no accessibility claim).
 - Physical-phone gesture-nav/inset pass for API 35/36; emulator keyboard pass
   at 1.0/2.0 plus phone OEM keyboard when available.
 - Refresh store screenshots with neutral demo reasons/times/chains only.

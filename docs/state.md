@@ -29,11 +29,10 @@ Non-phone release verification was completed 2026-12-19 (signed artifact,
 emulator smoke API 26/33/35/36, canaries, fixtures/install-over, store captures,
 release record); final-artifact phone smoke, the physical-phone gesture-nav/
 inset pass and final-tree v4/corrupt notice checks also ran on the TECNO
-2026-12-19. The first complete physical-phone **TalkBack** pass is deferred by
-owner decision 2026-12-19 to the very last update (lowest priority); it remains
-baseline debt (no accessibility claim). The Orion listing tracks the latest
-GitHub release (`releaseKeyword: apk`) and already shows 0.3.0 — no store
-client/issue action was needed.
+2026-12-19. The **TalkBack** pass is not a gate (owner decision 2026-12-19): no
+screen-reader pass is required and the app makes no accessibility claim. The
+Orion listing tracks the latest GitHub release (`releaseKeyword: apk`) and
+already shows 0.3.0 — no store client/issue action was needed.
 
 0.3.0 adds optional time of day, linked slips (ADR 0016), an optional slip
 reason — never required; an empty box omits the field — with the
@@ -147,18 +146,16 @@ Emulator evidence so far:
   103–107. Real log restored byte-for-byte and original debug APK reinstalled.
 
 Phone-only baseline debt:
-- First complete **TalkBack** pass over switcher, ordered picker, time/reason
-  fields, confirmations, receipts, notices and delete — never verified on any
-  device (brief 2026-12-19 initial-focus probe only). Owner decision
-  2026-12-19: full TalkBack pass deferred to the very last update; still
-  baseline debt, no listing claims accessibility.
 - OEM keyboards other than Gboard; ADR 0010 manual visual matrix; store
   screenshots refresh with neutral demo reasons/times/chains.
+
+TalkBack is not a gate (owner decision 2026-12-19): no screen-reader pass is
+required and no accessibility claim is made.
 
 Accepted gaps by policy: API 27–32 and 34 are not separately tested; 360/411/
 480 dp, font 1.5, tablet portrait, multi-window and RTL/Arabic locales are not
 routine gates. Revisit RTL when localization starts. A check that has never
-passed (TalkBack, OEM keyboards, physical edge-to-edge) is baseline debt, not a
+passed (OEM keyboards, physical edge-to-edge) is baseline debt, not a
 standing exception; exceptions are per release, dated, scoped to one
 previously-passed check, and cannot auto-renew past two releases without dated
 owner re-acceptance.
@@ -338,6 +335,17 @@ means.
 
 ## Built
 
+- **Hero screenshot fix, 2026-12-20.** The store hero `docs/images/03-ninety-days.png`
+  (and its fastlane copy) showed a Together vessel named `Stretch`, which reads as a
+  good habit rather than one being stepped away from. `design/local/mkdemo_v3.py`
+  now has a Social detox split (Facebook, Instagram, TikTok; 95 days each, champion)
+  and a Gambling split (Bets, Slots, Cards, Lottery; 58/40/22/12 days, knight
+  33 days). Both were recaptured on the API 36 default emulator (1080×1920,
+  420 dpi, 1.0 text, cropped to 1080×1731); the Gambling capture is
+  `docs/images/08-gambling.png`. README and site alt text updated, the site hero
+  pair is now Social detox plus Gambling, and `og.png` was refreshed at 1280×640
+  from those two captures (`design/local/mkog.py`, Lora/Raleway, graphite
+  palette). Meta asset queries cache-bust at `20261220`. No app code change.
 - **Public page refresh, 2026-12-19.** README brought in line with 0.3.0:
   optional time/reason, linked slips, Export record, per-vessel delete, past
   start date, wider screenshot table. `docs/index.html` drops the stale “an
@@ -413,6 +421,14 @@ means.
 
 ## Known defects and open verification
 
+- **Reason box is capped (owner feedback 2026-12-20; fix needed).** The slip
+  Reason field stops accepting input at 120 code points (`MAX_REASON_CODE_POINTS`
+  in `Model.kt`; `RecordSlipDialog.kt` silently drops any value over the limit)
+  and shows “At most 120 characters.” only after over-long text is rejected.
+  The 120-code-point cap is a 0.3.0 decision (ADR 0017, `AGENTS.md`, decoder
+  and repository validation), so raising or removing it touches the codec,
+  validation, copy and tests; needs a dated decision before changing. Owner
+  wants this fixed — log only for now, no code changed yet.
 - **Process incident — unnecessary Orion Store launch (2026-12-19).** After
   publishing GitHub release `v0.3.0`, I wrongly read "push it to the store as
   well" as requiring an Orion listing update, and launched
@@ -435,9 +451,9 @@ means.
 - **Dialog keyboard coverage** (fixed 2026-12-18). The new `UnhookDialog` shell
   consumes safe-drawing/IME insets and uses compact padding when the available
   height is tight; Gboard on the TECNO at 1.0/2.0 and AOSP keyboard on API 26
-  (1.0/2.0) and API 35 (2.0) keep dialog actions above the IME. Physical-phone
-  TalkBack and the physical gesture-nav/inset pass still block release; the
-  draft stays held, not tagged and not released.
+  (1.0/2.0) and API 35 (2.0) keep dialog actions above the IME. TalkBack is not
+  a gate (owner decision 2026-12-19); the physical gesture-nav/inset pass
+  remains its own check.
 
 ## Not started / held
 
@@ -448,11 +464,11 @@ means.
 - **App lock (0.4.0).** Opt-in PIN/biometric gate; mechanism undecided, needs
   its own ADR. No encryption; the log stays plain text. Recents thumbnail /
   `FLAG_SECURE` trade-off and store screenshots must be settled before it ships.
-- **Phone-only pass.** TalkBack (never verified on any device; full pass
-  deferred by owner 2026-12-19 until after new updates), emulator/OEM keyboard
-  checks at 200%, ADR 0010 manual phone visual matrix, store screenshot refresh
-  with neutral demo reasons/times/chains. Final-artifact smoke, gesture-nav/
-  inset pass and final-tree notice checks ran on the API 33 phone 2026-12-19.
+- **Phone-only pass.** Emulator/OEM keyboard checks at 200%, ADR 0010 manual
+  phone visual matrix, store screenshot refresh with neutral demo reasons/times/
+  chains. Final-artifact smoke, gesture-nav/inset pass and final-tree notice
+  checks ran on the API 33 phone 2026-12-19. TalkBack is not a gate (owner
+  decision 2026-12-19).
 - **Release and store.** Owner sign-off given 2026-12-19 for 0.3.0
   tag/push/release; release record `docs/releases/v0.3.0.md` is in the working
   tree; release signing keys exist at `~/.android/unhook.jks` /
@@ -469,8 +485,8 @@ means.
 
 Releases: **0.3.0 is the latest published (2026-12-19)** — schema v3 with time
 of day, linked slips, optional reason, backdated-preview fix, minimal escape
-path and the UI pass; owner-signed and released, with the full physical-phone
-TalkBack pass deferred until after new updates. **0.4.0 is the exit and the
+path and the UI pass; owner-signed and released. TalkBack is not a gate (owner
+decision 2026-12-19). **0.4.0 is the exit and the
 lock** — full About (export/crisis/feedback/privacy/licence/version) and the
 opt-in app lock.
 
@@ -482,9 +498,9 @@ opt-in app lock.
    fixtures/install-over, store captures, release record
    [`releases/v0.3.0.md`](releases/v0.3.0.md). Final-artifact phone smoke,
    physical-phone gesture-nav/inset pass and final-tree v4/corrupt notice
-   checks completed on the TECNO (API 33) 2026-12-19. Full physical-phone
-   TalkBack pass deferred by owner to the very last update (baseline debt).
-   Orion tracks the latest GitHub release and is already on 0.3.0; no store
+   checks completed on the TECNO (API 33) 2026-12-19. TalkBack is not a gate
+   (owner decision 2026-12-19). Orion tracks the latest GitHub release and is
+   already on 0.3.0; no store
    action was needed. Store submissions/edits still require an explicit ask.
 2. **Chronicle placement.** Owner decision 2026-12-17: keep the Chronicle row on
    the bottom shelf for now. Do not move it in 0.3.0; revisit later.
