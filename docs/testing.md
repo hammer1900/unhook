@@ -11,11 +11,10 @@ and Chronicle grouping, atomic chain batch, the read-only/corrupt export/delete
 escape path, the manifest gate and the preview set. Not done: full About
 (crisis/feedback/privacy/licence/version), the app lock, and the physical-phone
 checks listed as baseline debt in `docs/state.md`. 0.3.0 is a working draft,
-not released; the release is held until the owner tests on the phone. Release
-assurance is the owner decision 2026-12-17 Assurance policy in `AGENTS.md`:
-JVM tests plus merged-manifest gate per change, default-emulator smoke/canary
-per release, and phone evidence for hardware/OEM/assistive checks. There is no
-screenshot framework. The app is dark-only.
+not released; the release is held until the owner tests on the phone. QA and
+release assurance follow the tiered policy and release order in
+[`../AGENTS.md`](../AGENTS.md). There is no screenshot framework. The app is
+dark-only.
 
 ## Rank and record
 
@@ -151,7 +150,7 @@ also checks both backup rule files and the root/file domains. The wiring runs on
   35/36 edge-to-edge check are still owed.
 - The live phone is the proof for hardware legibility, OEM insets/Gboard
   and the visual identity; default emulator images are behavioral and layout
-  proof (see the Assurance policy in `AGENTS.md`).
+  proof (see the tiered QA policy in [`../AGENTS.md`](../AGENTS.md)).
 
 ## Not covered by JVM
 

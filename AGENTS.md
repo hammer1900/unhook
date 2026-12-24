@@ -49,9 +49,9 @@ TalkBack pass is not a gate (owner decision 2026-12-19): no screen-reader pass
 is required and the app makes no accessibility claim. Do not push tags
 other than one by name; Orion submissions/edits still require an explicit ask. Full About/export UI
 beyond the escape path, crisis/feedback and the app lock remain 0.4.0. The
-2026-12-15 exhaustive device pass is retired by the 2026-12-17 assurance policy
-below; phone-only checks remain dated baseline debt in
-[`docs/state.md`](docs/state.md). Detail:
+2026-12-15 exhaustive device pass and 2026-12-17 assurance policy are replaced
+by the tiered QA policy in [`../AGENTS.md`](../AGENTS.md); phone-only checks
+remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
 [`docs/state.md`](docs/state.md); model: [`docs/brief-v2.md`](docs/brief-v2.md);
 0.3.0: [`docs/brief-0.3.0.md`](docs/brief-0.3.0.md).
 
@@ -131,66 +131,18 @@ below; phone-only checks remain dated baseline debt in
   JVM-testable; nothing needs a device for them.
 - The merged-manifest gate runs on `check` and `assemble`.
 
-## Assurance policy — owner decision 2026-12-17
+## QA and release
 
-This permanently supersedes the 2026-12-15 device-coverage gate. The exhaustive
-API × width × font grid is retired; do not reopen it. "Confidence" means only:
-these checks passed on this configuration on this artifact — never a claim
-about untested devices, versions, locales or assistive tech.
-
-- Every change: `./gradlew check assembleDebug` green (JVM tests + merged
-  manifest gate). A rendering defect closes only with dated screenshots on the
-  configuration that reproduced it; a JVM test alone never closes one.
-- Before every GitHub release, tag or Orion submission/update, run the release
-  smoke on the signed release artifact with default x86_64 emulator images
-  (`-gpu software`; never AOSP ATD, which renders blank): API 26 (floor), 33
-  (baseline), 35 (Android 15 edge-to-edge), 36 (target). Record each image build
-  fingerprint. Flow: clean install → launch → Setup split (2 tanks) and together
-  (1 tank) → slip → Are you sure? → fall receipt → Home rank/average line →
-  Chronicle entry → Rename → Home; corrupt and v4 read-only notices; system
-  bars/insets. One force-stop/relaunch keeps the log. Install over the exact
-  published previous GitHub artifact with seeded v1, v2 and v3 logs (migrates /
-  intact); verify the signing cert matches the published key; check the release
-  manifest still has `allowBackup=false`, no `INTERNET`, and only the expected
-  permissions. Use the same signed artifact/key for GitHub and Orion, or
-  document in both listings that switching sources requires an uninstall and
-  loses the record.
-- Layout canary, part of the release record, on API 26 and API 35: 320dp
-  portrait, 200% font, 10-tank split, six-digit day count (support ceiling
-  999999 days); 800dp landscape at 1.0; one rotation mid-flow on API 35.
-- Phone-only evidence, never closed by an emulator: Lora/hardware legibility,
-  OEM cutouts/gesture-nav conflicts, Gboard/IME resize and pan, touch feel, and
-  the ADR 0010 manual visual matrix. Until a real phone pass exists,
-  `docs/state.md` lists these as dated baseline debt; no listing claims "works
-  on other devices", "tested on Android 8–16" or "accessible". Permitted:
-  "Requires Android 8.0 or newer", plus actual emulator/phone evidence once a
-  release record exists.
-- Change-forced checks (block release until done): fonts/text/Canvas/day labels/
-  rank/seal → 26+35 320dp/200% canary; insets/system bars/edge-to-edge/navigation
-  mode → 35+36 inset pass and a physical phone gesture-nav pass (no exception:
-  block without a phone); text input/keyboard → emulator keyboard pass at 1.0
-  and 2.0, plus phone OEM keyboard when available; storage/schema/codec → seeded
-  v1/v2/v3/v4/corrupt/empty fixtures, update-with-data, read-only and corrupt
-  notices (debug-build injection is acceptable; record the release-build
-  limitation); visual UI change → refresh store screenshots if visible.
-- TalkBack / screen-reader passes are not a gate (owner decision 2026-12-19):
-  no screen-reader pass is required and no accessibility claim is made.
-  Accessible labels and content descriptions remain normal code hygiene, not a
-  release gate.
-- Exceptions are per release, dated, scoped to one previously-passed check, and
-  name the residual user-visible risk and forcing trigger; never-verified checks
-  are baseline debt, not exceptions. No auto-renewal past two releases without
-  dated owner re-acceptance.
-- One dated record per tag/store update lives in `docs/releases/vX.Y.Z.md`:
-  commit, signed artifact SHA-256 and size, previous published version,
-  versionCode/versionName, emulator fingerprints, checks and results,
-  screenshots, failures, exceptions and owner sign-off. Tag only after the
-  record exists. One record covers GitHub and Orion.
-- A newly found defect is reproduced on its configuration, given a targeted
-  regression test plus the nearest API/width check, fixed, and the policy is not
-  widened without owner authorization. Only a dated owner decision in
-  `docs/state.md` changes this policy; sessions execute it and do not re-derive
-  it.
+- Follow the tiered QA policy and release order in [`../AGENTS.md`](../AGENTS.md).
+  Do not copy the policy here.
+- Core flow: Setup split (2 tanks) and together (1 tank) → slip → Are you
+  sure? → fall receipt → Home rank/average line → Chronicle entry → Rename →
+  Home.
+- Expected permissions: none declared by the app; merged manifest only
+  `io.github.hammer1900.unhook.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`; no
+  `INTERNET`; `allowBackup=false`.
+- Test data: seeded v1/v2/v3 logs (migrate/intact), corrupt and v4 read-only
+  fixtures; neutral demo data only.
 
 ## Signing
 
@@ -203,28 +155,13 @@ about untested devices, versions, locales or assistive tech.
 
 ## Release
 
-1. Bump `versionCode` and `versionName` together in `app/build.gradle.kts`.
-2. Tag one tag by name; never `git push --tags`:
-
-   ```sh
-   git tag -a vX.Y.Z -m "unhook X.Y.Z"
-   git push origin vX.Y.Z
-   ```
-
-3. Build the signed release, verify it, then create the release with the APK
-   attached. Never attach `app-release-unsigned.apk` or a debug APK:
-
-   ```sh
-   ./gradlew assembleRelease
-   apksigner verify app/build/outputs/apk/release/app-release.apk
-   cp app/build/outputs/apk/release/app-release.apk \
-     app/build/outputs/apk/release/unhook-vX.Y.Z-release.apk
-   gh release create vX.Y.Z app/build/outputs/apk/release/unhook-vX.Y.Z-release.apk \
-     --repo hammer1900/unhook --title "unhook X.Y.Z" --notes-file <notes>
-   ```
-
-This is a greenfield app, so tags carry no app prefix. A pushed tag or release
-is immutable.
+- Follow the release order and record format in [`../AGENTS.md`](../AGENTS.md):
+  build signed APK → verify → write record → tag → publish. Never attach
+  `app-release-unsigned.apk` or a debug APK.
+- Bump `versionCode` and `versionName` together in `app/build.gradle.kts`; tag
+  `vX.Y.Z` (greenfield, no prefix). Release asset:
+  `app/build/outputs/apk/release/unhook-vX.Y.Z-release.apk` (copy of
+  `app-release.apk`).
 
 ## Store channels
 
@@ -400,7 +337,8 @@ is immutable.
   320dp/10-tank six-digit day count fixed; that claim was withdrawn 2026-12-17
   when the clip reproduced on the API 26 default emulator at 320dp/200% (the
   fit assumed 0.55em per Lora digit; Lora Medium is up to 0.626em). It closes
-  only with dated screenshots on API 26 and API 35 per the assurance policy.
+  only with dated screenshots on the reproduced configuration per the tiered
+  QA policy in [`../AGENTS.md`](../AGENTS.md).
   That old pass does not cover Android 15/16 edge-to-edge enforcement.
 - The merged manifest carries AndroidX's signature-level
   `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`. It is not a runtime permission and
