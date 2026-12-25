@@ -30,6 +30,7 @@ fun LoadingNotice(modifier: Modifier = Modifier) {
 fun ReadOnlyNotice(
     schemaVersion: Int,
     onExport: () -> Unit,
+    onAbout: () -> Unit,
     onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -40,6 +41,7 @@ fun ReadOnlyNotice(
             "The record is unchanged. Update the app to record again. " +
             "This file is schema v$schemaVersion.",
         onExport = onExport,
+        onAbout = onAbout,
         onDeleteAll = onDeleteAll,
         modifier = modifier,
     )
@@ -49,6 +51,7 @@ fun ReadOnlyNotice(
 fun CorruptNotice(
     lineNumber: Int,
     onExport: () -> Unit,
+    onAbout: () -> Unit,
     onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,6 +61,7 @@ fun CorruptNotice(
         title = "The record could not be read.",
         body = if (lineNumber > 0) "$line The record is unchanged." else line,
         onExport = onExport,
+        onAbout = onAbout,
         onDeleteAll = onDeleteAll,
         modifier = modifier,
     )
@@ -70,6 +74,7 @@ private fun NoticePage(
     title: String,
     body: String,
     onExport: () -> Unit,
+    onAbout: () -> Unit,
     onDeleteAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -107,6 +112,12 @@ private fun NoticePage(
             modifier = Modifier.fillMaxWidth(),
         )
         Spacer(Modifier.height(8.dp))
+        Box(
+            modifier = Modifier.fillMaxWidth(),
+            contentAlignment = Alignment.Center,
+        ) {
+            DialogAction(label = "About", onClick = onAbout)
+        }
         Box(
             modifier = Modifier.fillMaxWidth(),
             contentAlignment = Alignment.Center,

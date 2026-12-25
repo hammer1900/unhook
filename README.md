@@ -117,7 +117,7 @@ There are no built-in habits. You name the habit and its parts.
 It is a record and a title, not medical advice. It does not treat, cure or prescribe.
 
 **Where do I report a bug or a wording problem?**
-Open an issue at [github.com/hammer1900/unhook/issues](https://github.com/hammer1900/unhook/issues). Issues are public; please keep personal details out.
+Open an issue at [github.com/hammer1900/unhook/issues](https://github.com/hammer1900/unhook/issues), or join the [unhook Discord](https://discord.gg/7UaEZS7xWD). Issues are public; please keep personal details out.
 
 ## Privacy
 

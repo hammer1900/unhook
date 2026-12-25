@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -32,26 +30,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.hammer1900.unhook.record.ReplayResult
 import io.github.hammer1900.unhook.record.SlipRecord
-import io.github.hammer1900.unhook.record.averageDaysHeldLabel
 import io.github.hammer1900.unhook.record.chronicleGroups
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 
-/** The record: every slip, date, tank, lost days and rank change, newest first. */
+/** The summary: where each tank stands now. Tapping a tank opens its own history. */
 @Suppress("LongMethod")
 @Composable
 fun ChronicleScreen(
     state: ReplayResult,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    onOpenTank: (Int) -> Unit = {},
 ) {
     val palette = LocalUnhookPalette.current
     val groups = remember(state.slips) { chronicleGroups(state.slips) }
@@ -93,17 +87,14 @@ fun ChronicleScreen(
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.muted,
                 )
-                Text(
-                    text = "Started $start",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.muted,
-                )
             }
             HorizontalDivider(color = palette.line)
         },
     ) { padding ->
         if (groups.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
+                CurrentProgressCard(state, onTankClick = onOpenTank)
+                Spacer(Modifier.height(20.dp))
                 Text(
                     text = "No slips recorded.",
                     style = MaterialTheme.typography.headlineMedium,
@@ -117,35 +108,8 @@ fun ChronicleScreen(
                 )
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    horizontal = 24.dp,
-                    vertical = 8.dp,
-                ),
-            ) {
-                itemsIndexed(
-                    items = groups,
-                    key = { _, group -> group.first().chainId ?: group.first().id },
-                ) { groupIndex, group ->
-                    val isChain = group.size > 1 || group.first().chainId != null
-                    if (isChain) {
-                        Text(
-                            text = "Linked slips · ${group.size}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = palette.muted,
-                            modifier = Modifier.padding(start = 32.dp, top = 6.dp, bottom = 2.dp),
-                        )
-                    }
-                    val lastGroup = groupIndex == groups.lastIndex
-                    group.forEachIndexed { index, slip ->
-                        val lastOverall = lastGroup && index == group.lastIndex
-                        ChronicleEntry(slip = slip, isLast = lastOverall)
-                    }
-                }
-                item(key = "average") {
-                    AverageDaysHeldRow(state.slips)
-                }
+            Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
+                CurrentProgressCard(state, onTankClick = onOpenTank)
             }
         }
     }
@@ -153,7 +117,12 @@ fun ChronicleScreen(
 
 @Suppress("LongMethod")
 @Composable
-private fun ChronicleEntry(slip: SlipRecord, isLast: Boolean) {
+internal fun ChronicleEntry(
+    slip: SlipRecord,
+    isLast: Boolean,
+    linkedWith: List<String> = emptyList(),
+    rankText: String? = null,
+) {
     val palette = LocalUnhookPalette.current
     val date = formatDateWithTime(slip.date, slip.time)
     val accent = if (slip.alreadyDark) palette.muted else palette.accent
@@ -189,41 +158,30 @@ private fun ChronicleEntry(slip: SlipRecord, isLast: Boolean) {
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.muted,
             )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = slip.tankName,
-                style = MaterialTheme.typography.titleLarge,
-                color = palette.text,
-            )
             Spacer(Modifier.height(4.dp))
-            if (slip.alreadyDark) {
-                Text(
-                    text = "Rank held at ${slip.rankAfter.title}.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.muted,
-                )
-            } else {
-                Text(
-                    text = buildAnnotatedString {
-                        append("Lost ")
-                        withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
-                            append(slip.daysLost.toString())
-                        }
-                        append(if (slip.daysLost == 1) " day" else " days")
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.muted,
-                )
+            Text(
+                text = "Held ${slip.daysLost} " +
+                    "${if (slip.daysLost == 1) "day" else "days"} before this slip",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.muted,
+            )
+            if (linkedWith.isNotEmpty()) {
                 Spacer(Modifier.height(4.dp))
-                RankPill(
-                    text = if (slip.rankBefore == slip.rankAfter) {
-                        "Rank held at ${slip.rankAfter.title}"
-                    } else {
-                        "${slip.rankBefore.title} → ${slip.rankAfter.title}"
-                    },
-                    color = accent,
+                Text(
+                    text = "Linked with ${linkedWith.joinToString(", ")} · same evening",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.muted,
                 )
             }
+            Spacer(Modifier.height(4.dp))
+            RankPill(
+                text = rankText ?: if (slip.rankBefore == slip.rankAfter) {
+                    "Rank held at ${slip.rankAfter.title}"
+                } else {
+                    "${slip.rankBefore.title} → ${slip.rankAfter.title}"
+                },
+                color = accent,
+            )
             slip.reason?.takeIf { it.isNotBlank() }?.let { reason ->
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -238,28 +196,17 @@ private fun ChronicleEntry(slip: SlipRecord, isLast: Boolean) {
     }
 }
 
-/** The average run of a tank before it broke. Absent when there is nothing to average. */
 @Composable
-private fun AverageDaysHeldRow(slips: List<SlipRecord>) {
-    val palette = LocalUnhookPalette.current
-    val label = averageDaysHeldLabel(slips) ?: return
-    Column(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 10.dp)) {
-        HorizontalDivider(color = palette.line)
-        Spacer(Modifier.height(12.dp))
-        Text(
-            text = "Average days held: $label",
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.muted,
-        )
-    }
-}
-
-@Composable
-private fun RankPill(text: String, color: androidx.compose.ui.graphics.Color) {
+private fun RankPill(
+    text: String,
+    color: androidx.compose.ui.graphics.Color,
+    modifier: Modifier = Modifier,
+) {
     Surface(
         shape = RoundedCornerShape(50),
         color = androidx.compose.ui.graphics.Color.Transparent,
         border = BorderStroke(1.dp, color.copy(alpha = 0.45f)),
+        modifier = modifier,
     ) {
         Text(
             text = text,

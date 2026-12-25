@@ -2,6 +2,7 @@ package io.github.hammer1900.unhook.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -32,6 +34,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
@@ -47,6 +50,7 @@ import io.github.hammer1900.unhook.vessel.VesselGeometry
 import io.github.hammer1900.unhook.vessel.VesselView
 import io.github.hammer1900.unhook.vessel.accessibleSummary
 import io.github.hammer1900.unhook.vessel.computeVesselGeometry
+import io.github.hammer1900.unhook.vessel.elapsedClock
 import io.github.hammer1900.unhook.vessel.tankDisplayNames
 
 private val WideGap = 16.dp
@@ -66,10 +70,12 @@ fun Vessel(
     view: VesselView,
     modifier: Modifier = Modifier,
     showLabels: Boolean = true,
+    onTankClick: ((Int) -> Unit)? = null,
 ) {
     val geometry = remember(view) { computeVesselGeometry(view) }
     val names = remember(view.tanks) { tankDisplayNames(view.tanks) }
     val summary = remember(view) { accessibleSummary(view) }
+    val clocks = remember(view.tanks) { view.tanks.map { it.elapsedClock() } }
     val count = view.tanks.size
     val perRow = if (count <= 3) count else (count + 1) / 2
     val gap = if (count > 3) NarrowGap else WideGap
@@ -94,6 +100,8 @@ fun Vessel(
                     indices = indices,
                     layout = RowLayout(cell, gap),
                     showLabels = showLabels,
+                    clocks = clocks,
+                    onTankClick = onTankClick,
                 )
             }
         }
@@ -102,6 +110,7 @@ fun Vessel(
 
 private data class RowLayout(val cell: Dp, val gap: Dp)
 
+@Suppress("LongParameterList")
 @Composable
 private fun ColumnScope.VesselRow(
     geometry: VesselGeometry,
@@ -109,10 +118,12 @@ private fun ColumnScope.VesselRow(
     indices: List<Int>,
     layout: RowLayout,
     showLabels: Boolean,
+    clocks: List<String>,
+    onTankClick: ((Int) -> Unit)?,
 ) {
     Column(Modifier.weight(1f).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         if (showLabels) {
-            DayRow(geometry, indices, layout)
+            DayRow(geometry, indices, layout, clocks)
             Spacer(Modifier.height(8.dp))
         }
         TankStrip(
@@ -123,13 +134,18 @@ private fun ColumnScope.VesselRow(
         )
         if (showLabels) {
             Spacer(Modifier.height(10.dp))
-            NameRow(names, indices, layout)
+            NameRow(names, indices, layout, geometry, onTankClick)
         }
     }
 }
 
 @Composable
-private fun DayRow(geometry: VesselGeometry, indices: List<Int>, layout: RowLayout) {
+private fun DayRow(
+    geometry: VesselGeometry,
+    indices: List<Int>,
+    layout: RowLayout,
+    clocks: List<String>,
+) {
     val palette = LocalUnhookPalette.current
     val fontScale = LocalDensity.current.fontScale
     Row(
@@ -137,20 +153,35 @@ private fun DayRow(geometry: VesselGeometry, indices: List<Int>, layout: RowLayo
         verticalAlignment = Alignment.CenterVertically,
     ) {
         indices.forEach { index ->
-            val text = geometry.tanks[index].days.toString()
-            val size = dayLabelSize(text.length, layout.cell.value, fontScale)
-            Text(
-                text = text,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontSize = size.sp,
-                    lineHeight = (size + 4f).sp,
-                ),
-                color = palette.onShelf,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Clip,
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.width(layout.cell),
-            )
+            ) {
+                val text = geometry.tanks[index].days.toString()
+                val size = dayLabelSize(text.length, layout.cell.value, fontScale)
+                Text(
+                    text = text,
+                    style = MaterialTheme.typography.titleLarge.copy(
+                        fontSize = size.sp,
+                        lineHeight = (size + 4f).sp,
+                    ),
+                    color = palette.onShelf,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                )
+                Text(
+                    text = clocks[index],
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = if (fontScale > 1.5f) 7.sp else 11.sp,
+                        lineHeight = 14.sp,
+                    ),
+                    color = palette.onShelf.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Clip,
+                )
+            }
         }
     }
 }
@@ -197,25 +228,46 @@ private fun TankStrip(
 }
 
 @Composable
-private fun NameRow(names: List<String>, indices: List<Int>, layout: RowLayout) {
+private fun NameRow(
+    names: List<String>,
+    indices: List<Int>,
+    layout: RowLayout,
+    geometry: VesselGeometry,
+    onTankClick: ((Int) -> Unit)?,
+) {
     val palette = LocalUnhookPalette.current
     val fontScale = LocalDensity.current.fontScale
     val nameSize = if (fontScale > 1.5f) 7.sp else 12.sp
     Row(horizontalArrangement = Arrangement.spacedBy(layout.gap)) {
         indices.forEach { index ->
-            Text(
-                text = names[index],
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = nameSize,
-                    lineHeight = nameSize * 1.3f,
-                    letterSpacing = 0.1.sp,
-                ),
-                color = palette.onShelf.copy(alpha = 0.72f),
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(layout.cell),
-            )
+            val label = @Composable {
+                Text(
+                    text = names[index],
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = nameSize,
+                        lineHeight = nameSize * 1.3f,
+                        letterSpacing = 0.1.sp,
+                    ),
+                    color = palette.onShelf.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (onTankClick == null) {
+                Box(Modifier.width(layout.cell), contentAlignment = Alignment.Center) { label() }
+            } else {
+                val tankId = geometry.tanks[index].id
+                Box(
+                    modifier = Modifier
+                        .width(layout.cell)
+                        .heightIn(min = 48.dp)
+                        .clickable(role = Role.Button) { onTankClick.invoke(tankId) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    label()
+                }
+            }
         }
     }
 }

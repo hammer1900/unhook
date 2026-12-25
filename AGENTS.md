@@ -58,8 +58,8 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
 ## Grill policy
 
 - Per `../AGENTS.md` (user instruction 2026-12-10): no local grill agents.
-  Two web-only grillers — Qwen
-  (domain/UX/scope) and DeepSeek (build/Android-mechanics). Prompts are
+  Two web-only grillers — Claude (build/Android-mechanics) and DeepSeek or
+  Qwen (domain/UX/scope). Prompts are
   dropped in chat, self-contained (they have no repo access: same context
   block, per-agent job card); the user couriers prompts and pastes answers
   back. Run only when the user explicitly asks.

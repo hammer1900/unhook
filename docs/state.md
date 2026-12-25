@@ -1,7 +1,8 @@
 # unhook — state
 
-Last verified 2026-12-19 (0.3.0 working draft; all non-phone release checks done; phone passes pending; not released). This is the public resumption point; private details
-stay out of this repository.
+Last verified 2026-12-25 (working tree on top of released 0.3.0; uncommitted,
+not tagged or released; green gate + TECNO KJ6 phone pass done — see Status).
+This is the public resumption point; private details stay out of this repository.
 
 ## What it is
 
@@ -44,6 +45,36 @@ work (graphite/daylight, 90-day glass, clock-arm seal, per-vessel delete,
 existing-progress start date, habit/tank rename and 0.2.1's record) is
 unchanged. About/export-crisis/feedback and the opt-in app lock remain 0.4.0.
 
+**Working tree, 2026-12-25 (uncommitted on top of `8a6eb92`; nothing tagged,
+pushed or released — owner instruction).** One unreleased candidate containing:
+2-step Setup with explicit choices (date/time must be chosen, Split tank names
+required, saveable draft, Material 3 time picker, no 5-minute quantization);
+slip-reason UX fix at the unchanged 120-code-point
+cap (no silent drop, neutral counter); Chronicle report cards (one cumulative
+**Progress so far** card from start date to today + compact **By month** rows;
+the Canvas History graph was built, rejected on the phone, and deleted); and
+0.4.0 About (quiet Home affordance, vessel-scoped switcher, Export record
+moved from switcher into About and kept on read-only/corrupt notices, Discord
++ GitHub external rows, Feedback row with the owner-supplied address as a
+`mailto:`-only target never rendered in the UI, privacy/licence/version).
+`./gradlew check assembleDebug` green (196 JVM tests, detekt, lint, merged-
+manifest gate). Verified on the TECNO KJ6 with a generated demo log (real log
+restored byte-for-byte each time, SHA-256 verified; Daltonizer shortcut and
+screen timeout restored every session; screenshots in `design/local/
+phone-session/`). The phone currently has this debug build installed over the
+real log. Still owed before any release: ADR 0018 + app lock (own release),
+crisis locale + verified sources (section absent until chosen), Tier 2
+verification on the release artifact (emulator core flow/keyboard, 320dp/200%
+canaries, install-over 0.3.0), then version bump → signed build → release
+record → tag → publish, only on explicit owner go. Detail: "Grill round
+decisions" and "Phone-feedback rebuild" under Decisions/Built below; design
+artifacts under `design/local/next/` (local-only) and FigCraft docs
+`unhook-setup-flow`, `unhook-day-count`, `unhook-chronicle-graph` (superseded),
+`unhook-about-applock`, `unhook-home-chronicle-v2` in
+`~/Documents/ArtCraft/Agents/FigCraft/`. Local grill prompts saved at
+`design/local/next/grill-prompts/` (Claude Build + Qwen Domain; answers were
+reconciled in-chat and are summarized in the decision entries).
+
 | | |
 |---|---|
 | Display name | unhook |
@@ -54,7 +85,7 @@ unchanged. About/export-crisis/feedback and the opt-in app lock remain 0.4.0.
 | Version | `0.3.0` (versionCode 4), released 2026-12-19; previous `0.2.1` (versionCode 3) |
 | Schema | v3; v1/v2 migrate on save; future v4 is read-only |
 | Base | `cortinico/kotlin-android-template` @ `8270dd1…` |
-| Tests | 172 JVM tests; 7 buildSrc gate tests |
+| Tests | 196 JVM tests; 7 buildSrc gate tests |
 
 ## Device coverage and assurance policy (2026-12-17)
 
@@ -300,6 +331,119 @@ means.
   About/crisis/feedback/app lock stay 0.4.0. Owner decision 2026-12-18:
   downgrading after a v3 write is out of scope; no warning or manual downgrade
   check is required.
+- **Grill round decisions, 2026-12-25 (owner; local mock agents + web Claude
+  Build grill + Qwen Domain grill, reconciled against the code).** Next
+  update = 2-step Setup, the Home day-cycle line, and the reason UX fix;
+  the Chronicle History graph follows; 0.4.0 About follows; the app lock is
+  a separate later release behind ADR 0018. What we build and deliberately
+  leave out is in the bullets below; overruled objections are named at the end.
+  - **Setup is two steps.** Step 1 (name + mode, Together cliff confirmation)
+    writes nothing and has `Next`, never `Begin`. Step 2 shows start date,
+    optional time, and (Split) tank count/names before `Begin`, with a factual
+    footer that mode/start date/time/tank count can't be changed after Begin.
+    No new required fields (tank names stay optional/fallback, time optional,
+    date defaulted). Every draft field becomes saveable (today only date/time
+    are; name/mode/count/names/confirmation are lost on rotation today) and
+    Begin revalidates the full rule at submit. IME actions never submit:
+    name = Next to Step 2 when valid, components = Next between fields, Done
+    on the last dismisses only. System Back: Step 2 → Step 1 preserving the
+    draft; Step 1 with vessels → Cancel. RenameScreen IME is a follow-up, not
+    bundled. Mock: `design/local/next/setup-flow/brief.md`.
+  - **Home day-cycle line.** Pure `DayCycle` from the existing nominal-minute
+    math; timed vessels only, untimed tanks/vessels show no line (no midnight
+    guess, no carried-over anchor time). Common boundary:
+    `0h 40m since 22:00 · next day in 23h 20m` under the unchanged rank
+    subtitle; mixed boundaries name the soonest in the header, per-tank labels
+    only on wide (≤3/row) layouts. Already-dark slips keep resetting the
+    anchor (shipped Replay), so the boundary visibly moves on a 0-day slip.
+    Refresh is static on load/resume/action — `onResume` already reloads with
+    fresh `now` (`MainActivity`/`UnhookApp.reload`) — with no ticker (ADR 0017
+    stands). Day numbers/mean/rank math unchanged; no schema change.
+    Mock: `design/local/next/day-count/brief.md`.
+  - **Reason cap stays 120 code points; UX fixed only.** Stop silently
+    dropping input: accept the draft, show a live `N / 120` counter and a
+    factual limit line, and disable Record while over. Counter/error copy is
+    neutral, never rust (rust is destructive-only). Label stays "Reason" with
+    an empty placeholder and never says "optional". Verified in code:
+    `EventCodec.optionalReason` already fails closed on decode over 120, so a
+    >120 v3 line is `Corrupt` in 0.3.0 — no raise is taken, so no compat or
+    schema decision is needed this round.
+  - **Chronicle graph is "History", inside Chronicle, exact vertices.**
+    Card at the top of `ChronicleScreen`; Home shelf and the Chronicle row
+    unchanged (2026-12-17). Sawtooth vertices at setup/slips/today from replay
+    output — no week/month bucketing, no per-day series; Y capped at 90 with
+    an inserted crossing vertex where a segment passes 90 and a visible
+    "Y capped at 90" note. Mean is primary; 2–3 tanks get named lines
+    (tone + dash), 4–10 get mean + a faint cloud; no tap-to-isolate and no
+    marker tap in v1 (the ledger is directly below). Windows 30d/90d/1y/All,
+    default 90d, window carry-in preserved. Linked slips: per-tank drops at
+    the shared date, one net mean drop, one `Linked slips · N` marker;
+    already-dark tanks count but show no drop; undone slips absent. Copy is
+    factual only — no streak/progress/goal/insight/badge language, no new
+    metrics; neutral palette only. Pure `RunGraph` derivation, Compose Canvas,
+    no new dependency, no schema change. Mock:
+    `design/local/next/chronicle-graph/brief.md`.
+  - **About gets a quiet Home affordance; Export moves into About.**
+    Top-right muted `About` (48dp target, no icon), separate from the habit
+    name; switcher stays vessel-scoped (vessels, Rename, New vessel, Delete).
+    Export record moves from the normal switcher into About > Record (dated
+    amendment of the ADR 0017 interim placement, recorded here and in ADR
+    0017's follow-up note when shipped) and stays on read-only/corrupt
+    notices; notices keep Export record + Delete everything and gain About as
+    a third action (the 0.4.0 brief's "exactly one action, About" is stale and
+    does not govern). About sections: Record (Export, Delete everything),
+    App lock, Support (Feedback, Discord, Star on GitHub), Crisis resources
+    (absent entirely until the locale is chosen — independently gated, does
+    not block the rest of About), Privacy (with mail/external-link/export
+    carve-outs), Licence + Version footer. External links use `ACTION_VIEW` /
+    `ACTION_SENDTO` with `ActivityNotFoundException` handling, no
+    `resolveActivity`, no `<queries>`, no `INTERNET`. Feedback address was
+    supplied 2026-12-25 and is rendered nowhere in the UI — mailto intent
+    only (owner condition, overriding the brief's selectable-address failure
+    fallback). Still gated before ship: crisis locale + verified sources.
+    (Discord invite `7UaEZS7xWD` was verified live and never-expires on
+    2026-12-25; the brief's "still to be supplied" remains drift to correct
+    in `brief-0.4.0.md`.) Mock: `design/local/next/about-applock/brief.md`.
+  - **App lock = KeyguardManager confirm-credential, opt-in, own ADR and own
+    release.** `createConfirmDeviceCredentialIntent` on all API levels: no
+    new runtime dependency, no `USE_BIOMETRIC` permission, no custom PIN
+    (a forgotten custom PIN with no backup/account/import is an unrecoverable
+    gate). Copy says "device screen lock" / "ask for your device lock before
+    the record opens" and never promises biometrics, encryption, or
+    protection; the log stays plain JSONL. Opt-in and off by default; when
+    enabled it asks on each foreground entry (the 2026-12-20 "comes up every
+    time" is read this way, not as mandatory). Gate sits above every
+    record-derived screen including notices, with export launchers registered
+    above the gate so a picker result cannot be lost; the unlocked flag lives
+    in process memory (ViewModel), never `rememberSaveable`. No enrolled
+    lock → toggle cannot be enabled with a factual explanation; lock removed
+    after enabling → app opens, lock turns off, and says so. Preference lives
+    outside the event log and survives Delete everything. `FLAG_SECURE`
+    stays off with no toggle in this release (recents preview risk accepted
+    and stated; `setRecentsScreenshotEnabled` API 33+ may be reconsidered in
+    ADR 0018; it leaves ordinary screenshots working). ADR 0018 (mechanism,
+    per-device credential-screen behavior incl. whether biometrics are
+    offered, lockout/failure, no-credential handling, escape-path guarantees)
+    is written before any lock code; a biometric dependency/permission path
+    would be Tier 3 and needs separate explicit approval.
+  - **Overruled objections (recorded so they are not re-litigated).**
+    Claude's single-page Setup (cheaper, but the owner's logged "visible/
+    stepwise" feedback and the irreversible-defaults risk favour two steps);
+    Claude's boundary-only cycle line and `00:00` for untimed (would hide
+    elapsed hours the flaw names, and imply a boundary the model did not
+    record); Claude's switcher About row (Home affordance chosen, subject to
+    the 320dp/200% long-name canary); Claude's schema-v4-for-a-raise (no
+    raise taken; UX-only at 120); Qwen's per-API biometric lock (dependency/
+    permission/Tier 3 cost not taken; KeyguardManager path chosen); the
+    mocked "Run" title, bucketing, tap-isolate and marker tap (exact-vertex
+    History v1 instead); `FLAG_SECURE` (off, recents risk accepted).
+  - **Small verified defects folded into the same work:** Setup draft fields
+    becoming saveable (above); `deleteAll()` does not sweep orphan temp files
+    from a killed mid-write `save()` — temp-file cleanup rides with the
+    storage-adjacent changes and is verified on device; the state line "IME
+    Done can submit" is corrected in substance: no IME submit handler exists
+    in code; Done only dismisses while Begin is already enabled (device
+    reproduction still owed as a check, not a code claim).
 - **The ladder is frozen.** Ranks are derived, so retuning a threshold would
   rewrite every past title and the whole Chronicle. Not retuned in the 0.2.x
   line or 0.3.0; the 45–90 banneret gap stays.
@@ -335,6 +479,133 @@ means.
 
 ## Built
 
+- **Next update build, 2026-12-25 (not released; no tag).** Implements the
+  grill-round decisions above: 2-step Setup (Step 1 name+mode writes nothing;
+  Step 2 date/time/tanks before Begin, immutability footer, Together cliff
+  reminder, fully saveable draft, submit-time revalidation, IME Next/Done
+  never submits, Step 2 system Back returns to Step 1 preserving the draft);
+  the Home day-cycle line from a new pure `DayCycle` in `record/Model.kt`
+  carried on `TankState`/`VesselTank` (timed only, soonest named when mixed,
+  wide-layout per-tank `next HH:mm` labels, spoken cycle text in
+  `accessibleSummary`, static on resume — no ticker, no schema change); and
+  the reason field fix (input no longer silently dropped, live `N / 120`
+  counter in neutral muted, factual limit line in text colour not rust,
+  Record disabled while over). `./gradlew check assembleDebug` green
+  (15 new tests: `DayCycleTest` boundary/equivalence/replay cases and
+  `VesselGeometryTest` cycle-line cases), detekt, lint and the merged-manifest
+  gate. The Chronicle **History graph** followed in the same build:
+  `record/RunGraph.kt` derives exact sawtooth vertices from replay output
+  (setup, each slip's peak and drop, today) with a 90-cap crossing vertex,
+  window carry-in, and one net-drop marker per linked occasion; `ui/`
+  `HistoryGraph.kt` renders it as the first Chronicle card (Home shelf
+  unchanged) with 30d/90d/1y/All chips by vessel age, mean primary, named
+  tone+dash lines for 2–3 tanks and a faint cloud for 4–10, gridline labels
+  0/45/90, a TalkBack summary, and no tap interactions in v1; the no-slips
+  Chronicle shows the rising line too. 11 `RunGraphTest` cases (linked net
+  drop, already-dark in a chain, undone absent, crossing vertex, carry-in,
+  window filtering, together, offered windows) bring the total to 198 JVM
+  tests, `./gradlew check assembleDebug` green again. Tier 2 device/emulator
+  verification (core flow, keyboard pass, 320dp/200% canaries incl. 10-tank
+  and landscape History, rotation/process-death) is still owed before any
+  release; Back-handler precedence (Step 2 Back vs the shell BackHandler) is
+  to be confirmed on device then. **0.4.0 About followed in the same build
+  (also not released):** quiet top-right `About` on Home (48dp, muted, separate
+  from the habit-name switcher), switcher back to vessel-scoped only (Export
+  record removed from the normal switcher per the 2026-12-25 decision), and a
+  three-action escape path on read-only/corrupt notices (Export record,
+  About, Delete everything). `AboutScreen` reuses the existing export and
+  typed-`DELETE` dialogs unchanged; Discord and GitHub rows open externally
+  via `ACTION_VIEW` with `ActivityNotFoundException` handling, no
+  `resolveActivity`/`queries`/`INTERNET`; privacy copy carries the
+  external-link and export carve-outs; GPL + runtime version in the footer.
+  The Feedback row is present (address supplied 2026-12-25): it exists only
+  as the `mailto:` intent target and is rendered nowhere in the UI, failure
+  notices included. Deliberately absent until their gates clear: the Crisis
+  resources section (no locale chosen), and the App lock row/section (lock is
+  a separate later release behind ADR 0018; the row appears with it).
+  `./gradlew check assembleDebug` green again (lint's KTX `toUri` applied; no
+  direct dependency added). No commit, tag or release was made.
+- **Phone-feedback rebuild, 2026-12-25 (later the same day; owner tested on
+  the TECNO KJ6 and rejected three grill-round pieces).** Supersedes the
+  matching parts of "Grill round decisions" above:
+  - **History graph removed.** On device the faint tank cloud was unreadable.
+    `RunGraph.kt`/`HistoryGraph.kt` and their tests are deleted. Chronicle
+    now opens with text reports instead (mocked first in FigCraft,
+    `unhook-home-chronicle-v2`): one **Progress so far** card covering the
+    whole run from the start date to today (every tank's days now, average +
+    rank, slips · days lost totals, average days held), then compact
+    **By month** rows in the ledger's own voice (newest first; the running
+    month says "so far"): slips · days lost, average held, tanks affected,
+    rank after last slip. Rows, not stacked cards — the ledger follows
+    immediately. Pure derivation in `record/Reports.kt`.
+  - **Home time sense is per tank, boundary-only.** A first phone pass put
+    one vessel-wide line under the subtitle ("New day at 21:00 (News)"); the
+    owner corrected this the same day: slips do not happen together, so
+    there is no vessel-wide next-day time. Final form at the time: no header
+    line at all; each tank carried a small `next HH:mm` under its day number
+    showing *its own* boundary. **Corrected later on 2026-12-25 (owner):**
+    only the word "next" goes — the fixed boundary time is replaced by the
+    tank's *elapsed* clock, `HH:mm` into its current 24-hour span
+    (`DayCycle.minutesIntoDay`): `00:00` at the anchor (a slip resets it
+    there), climbing `01:00`, `19:00`, `21:30` toward the day completing.
+    Untimed tanks run on the calendar day, elapsed since local midnight
+    (their day ticks there). Home re-derives at each minute boundary while
+    no dialog is open, so the clock — and the day count at the 24:00
+    rollover — moves live instead of only on resume. The spoken summary
+    matches: "elapsed HH:mm", never a fixed next time.
+  - **Setup choices are explicit; tank names are required; the time picker
+    is a real Material 3 picker.** Step 2 no longer pre-fills its way to an
+    enabled Begin: the start date starts unchosen ("Choose a date"), the
+    time starts unchosen ("Not chosen yet" — pick a time or explicitly
+    choose no time), and every Split tank must be named ("Required. Name
+    each tank."). `canBeginSetup` (pure, JVM-tested) gates Begin on all of
+    it. The hand-rolled ± stepper dialog is replaced by Material 3
+    `TimePicker`/`TimeInput` (dial or typed, 24-hour) — any minute is
+    allowed; the old UI 5-minute quantization is gone (the model always
+    accepted any minute). Slip recording keeps its standing optional time.
+  - Verified on the TECNO KJ6 (Android 13) with a generated demo log (real
+    log backed up and restored byte-for-byte, SHA-256 verified; Daltonizer
+    shortcut and screen timeout restored): per-tank `next HH:mm` labels on
+    Home, Progress-so-far card + compact month rows in Chronicle, Begin
+    disabled until date/time/tank names are chosen, Material time picker.
+    `./gradlew check assembleDebug` green (196 JVM tests).
+- **Chronicle plain-language pass, 2026-12-25 (owner: developer could not
+  parse his own Chronicle).** Copy/hierarchy only: Progress card tank rows
+  now read "N days clean", the packed `5 · 35` values become labelled rows
+  ("Slipped — 5 times", "Days lost to slips — 35 days", "Rank now"), the
+  duplicated average-held figures (card, month rows, footer) are gone from
+  the UI, month rows spell units out, and ledger entries read "Held N days
+  before this slip" instead of a struck-through "Lost N days". No model or
+  schema change; `averageDaysHeld` derivations stay in `record/` unused by
+  the Chronicle. Reviewed with the impeccable clarify/critique lens against
+  an August-shifted mimic of the real log on the TECNO. Superseded by the
+  per-tank rebuild below; the August mimic was replaced on the phone by a
+  fictional September-start log (real log remains backed up, unrestored).
+- **Chronicle per-tank rebuild, 2026-12-25 (grill round: Claude build +
+  Qwen domain, reconciled locally).** Decision: per-tank standing owns the
+  top of the Chronicle (per tank: days since its own last slip ("days
+  clean" per owner override, defined as no slip since anchor), slip count
+  on that tank, last slip date/time; all post-undo replay, grouped by tank
+  id), the chronological ledger stays below as history (reasons live
+  there). Removed from the UI: By-month rows, vessel totals ("Slipped —
+  7 times", "Days lost to slips"), "lost" wording everywhere, "Rank now"
+  (Home already shows rank). Linked occasions show ONE combined rank
+  change (first.before → last.after) instead of a pill per slip. Overruled:
+  Claude's "longest hold" per tank (docs ban the streak hero; added to
+  never-say list with clean/dirty-clinical, lost/debt, badge, failed);
+  Qwen's numeric means on every ledger row (the before/after-mean promise
+  is the Fall screen's, which shows them; Chronicle keeps rank titles);
+  Qwen's "exception undefined" (three-equal-tanks gate arithmetic is
+  defined in AGENTS/ADR 0005). Minute ticker now also refreshes Chronicle.
+  Amended later the same day (owner): tank names are tappable on Home and
+  in the Chronicle By-tank card, opening a per-tank history screen (that
+  tank's standing, slips by month newest-first, linked slips marked with
+  the tanks they linked with, one combined rank change per occasion);
+  the Chronicle main screen is summary-only again, its long history list
+  removed. Tank screen header also carries "Vessel rank now (all tanks)";
+  Home carries a "Tap a tank name…" hint (Chronicle already had one). The
+  time dialog is typed-input only — the dial/"Pick time" toggle is gone
+  (owner, 2026-12-25); Setup and slip recording share the component.
 - **Hero screenshot fix, 2026-12-20.** The store hero `docs/images/03-ninety-days.png`
   (and its fastlane copy) showed a Together vessel named `Stretch`, which reads as a
   good habit rather than one being stepped away from. `design/local/mkdemo_v3.py`
@@ -421,6 +692,47 @@ means.
 
 ## Known defects and open verification
 
+- **#1 priority for the next update — day count has no sense of the 24-hour
+  cycle (owner feedback 2026-12-21; decided 2026-12-25 — see "Grill round decisions").**
+  The start day and optional time are logged, but Home only shows whole days.
+  If the user is at 0 of 10 days, or any day count, there is no indication of
+  when the current day started, how many hours have passed since the anchor/
+  last boundary, or when the next day will be added. The user knows the start
+  time they entered but cannot see elapsed time or the next-day boundary on
+  Home. Owner calls this "one fatal flaw". Log only for now, no code changed.
+- **#1 priority for the next update — Setup lets the habit start on the name
+  alone (owner feedback 2026-12-21; decided 2026-12-25 — see "Grill round decisions").**
+  After typing the habit name, Setup is ready and "Begin" is enabled while the
+  default three tanks, start date, optional time and tank count/names sit
+  below the fold. The user had to scroll to discover those inputs, and expects
+  users to tap Begin or the keyboard's Done action by mistake, then create the
+  same habit again. Must apply to both Split and Together (the "cliff" mode).
+  The fix should make the rest of the required setup visible/stepwise rather
+  than starting on name alone. Log only for now, no code changed.
+- **#1 priority for the next update — keyboard hides Setup's remaining fields
+  (owner feedback 2026-12-21; decided 2026-12-25 — see "Grill round decisions").** After typing
+  the habit name the keyboard covers the fields below and the user had to
+  fight it to see the rest of the screen; the IME Done action can submit and
+  start the habit instead of moving to the next field. Log only for now, no
+  code changed.
+- **Chronicle is a flat long list; no long-term view or graph (owner
+  feedback 2026-12-24; decided 2026-12-25 — see "Grill round decisions").**
+  `ChronicleScreen` is a newest-first `LazyColumn` with every slip in full
+  (date/time, tank, days lost, rank before → after, reason when present;
+  linked slips grouped under one marker) and one summary line — Average
+  days held — only at the foot, after the whole history. There is no
+  grouping by day/week/month/year, no overview and no graph, so at
+  months/years of slips the record is scroll-only and the pattern in the
+  data is invisible. That is fine for exact lookup and short histories;
+  it is not friendly for reading a long run. The owner cites
+  Track & Graph (<https://github.com/SamAmco/track-and-graph>) — a
+  time-windowed line graph over tracked series — as the concept he likes:
+  with 2–10 tanks per vessel, a derived graph from the start date to
+  today could show each tank's run (climbing, then dropping to 0 at a
+  slip), the mean and the rank steps over weeks/months/years. No schema
+  change is needed in principle: the series derives from the setup and
+  slip anchors on read, as `Replay` already derives the current tanks.
+  Log only for now, no code changed.
 - **Reason box is capped (owner feedback 2026-12-20; fix needed).** The slip
   Reason field stops accepting input at 120 code points (`MAX_REASON_CODE_POINTS`
   in `Model.kt`; `RecordSlipDialog.kt` silently drops any value over the limit)
@@ -457,10 +769,15 @@ means.
 
 ## Not started / held
 
-- **Full About / settings (0.4.0).** Crisis resources (only once the locale is
-  picked), feedback `mailto:`, privacy, licence, version, full export/delete
-  surface. 0.3.0 ships the normal-switcher Export record entry plus
-  typed-`DELETE` Delete everything on read-only and corrupt notices.
+- **Full About / settings (0.4.0) — built 2026-12-25, not released.**
+  Home `About` affordance, vessel-scoped switcher, Export record in About
+  (and still on the notices), Discord/GitHub rows, privacy, licence, version.
+  Still absent behind their gates: Crisis resources (only once the locale is
+  picked) and the App lock row (separate release behind ADR 0018). The
+  Feedback row is present with the address supplied 2026-12-25 — mailto-only,
+  never rendered in the UI — and the Discord invite was verified live and
+  never-expires the same day, so those two gates are clear. See the Built
+  entry and "Grill round decisions" (2026-12-25).
 - **App lock (0.4.0).** Opt-in PIN/biometric gate; mechanism undecided, needs
   its own ADR. No encryption; the log stays plain text. Recents thumbnail /
   `FLAG_SECURE` trade-off and store screenshots must be settled before it ships.
@@ -482,6 +799,17 @@ means.
   reserve stays parked. F-Droid waits for public history.
 
 ## Next
+
+Owner feedback 2026-12-21 (logged in Known defects, no code changed yet): the
+**#1 priority for the next update** is the three Setup/day-count flaws — Home
+gives no sense of elapsed hours or when the next day is added; Setup lets the
+habit start on the name alone before the default tanks, date, time and tank
+count are seen; and the keyboard hides those fields while Done can start it.
+**Decided 2026-12-25** (grill round; see "Grill round decisions" under
+Decisions worth knowing): 2-step Setup, the elapsed+boundary+next Home cycle
+line (timed only, static on resume), and reason UX-only at 120 ship next;
+the History graph, then 0.4.0 About, then the app lock (own ADR, own release)
+follow in that order.
 
 Releases: **0.3.0 is the latest published (2026-12-19)** — schema v3 with time
 of day, linked slips, optional reason, backdated-preview fix, minimal escape
@@ -506,11 +834,17 @@ opt-in app lock.
    the bottom shelf for now. Do not move it in 0.3.0; revisit later.
 3. **Deferred visual work.** 10-tank 320dp/200% sliver layout and the long How it
    works wall redesign; wording drift "Record a slip" vs "Record the slip".
-4. **0.4.0 — About and app lock.** Full About screen reachable from the switcher,
-   read-only and corrupt notices; crisis resources only once the locale is
-   picked; feedback `mailto:`; privacy/licence/version. App lock remains
-   mechanism-undecided and needs its own ADR; without encryption it is a
-   hand-over gate. See [`brief-0.4.0.md`](brief-0.4.0.md).
+4. **0.4.0 — About built (working tree, not released); app lock next.**
+   About ships from a quiet Home affordance (decided 2026-12-25; switcher
+   vessel-scoped, Export record in About and still on read-only/corrupt
+   notices; see [`brief-0.4.0.md`](brief-0.4.0.md) for the original brief).
+   Remaining 0.4.0 work: crisis resources only once the locale is picked
+   (section absent until then); feedback `mailto:` is built with the
+   owner-supplied address as a mailto-only target (never rendered in the UI);
+   Discord invite `https://discord.gg/7UaEZS7xWD` verified live/never-expires
+   2026-12-25. App lock next: mechanism decided (opt-in KeyguardManager
+   confirm-credential, no dependency/permission, `FLAG_SECURE` off) but ADR
+   0018 must be written before code; own release after About.
 5. **Languages.** No copy is extracted yet; all 0.3.0 copy is inline. Extraction,
    key-parity and plural audit remain; demand order `es` + `pt`, then `tr`/`hi`
    (`id` experiment, `ar` after a real RTL pass); vessel/tank/rank words need a
@@ -530,6 +864,40 @@ opt-in app lock.
   reverses the original brief's "no app lock" exclusion, so it needs its own
   decision and ADR; the mechanism is settled in the grills, not yet. See Next
   item 4.
+- **Held for grills 2026-12-21 — switcher load and About placement.** Whether
+  About gets its own quiet Home affordance, the switcher stays vessel-scoped
+  (names, Rename, New vessel, Delete), and Export record moves out of the
+  normal switcher into About (Export stays on read-only/corrupt notices).
+  Would reverse the 2026-12-18/ADR 0017 switcher Export entry and the 0.4.0
+  brief's "reachable from the switcher"; logged in brief-0.4.0, not decided,
+  no code changed.
+- **Held — long-term graph/overview (owner 2026-12-24).** Whether a vessel
+  gets a derived history graph complementing (not replacing) the Chronicle
+  ledger. Borrow the Track & Graph concept only (named repo above): a
+  fixed per-vessel time-windowed line view, not its generic graph builder,
+  features, statistics or Lua, and no new runtime dependency (Compose
+  Canvas suffices). Decisions needed before any build: Y axis capped at
+  the 90-day glass/ladder or true days above 90; mean line primary vs
+  per-tank lines (2–10 lines are illegible at 10); time window and
+  downsampling over years; placement relative to the Chronicle row; and
+  the guard that it stays a factual record — no advice, insights,
+  badges or streak framing. Linked slips (owner follow-up 2026-12-24) keep
+  the ADR 0016 split: individual in the data, one occasion in the
+  presentation. Each linked tank line drops to 0 at the shared date, other
+  tanks climb through, and the mean is one net vertical drop (before the
+  first slip to after the last; the per-slip steps share an x and would
+  overdraw). One "Linked slips · N" marker at that date, grouped as
+  `chronicleGroups` groups the Chronicle — tapping it would open the same
+  per-slip rows (days lost, rank step, shared reason); without the marker
+  a linked occasion looks like coincident same-day singles. An already-
+  dark tank in the chain shows no drop but still counts, per slip, in the
+  average; an undone slip leaves an index gap and no drop. Logged in
+  Known defects; no code changed.
+- **Discord invite URL (0.4.0).** Owner wants the app's Discord server linked
+  from About plus a GitHub star request (motivates the author, helps others
+  find the app). Invite URL supplied 2026-12-22:
+  <https://discord.gg/7UaEZS7xWD> (README). The in-app About row is still
+  unbuilt; no placeholder link.
 
 Closed 2026-12-12: the habit rename (a new kind, current name), the ladder (frozen;
 the 45–90 banneret gap stays), and the start entry (optional time, not date-only).
@@ -546,6 +914,25 @@ line or “optional” label; dialog shell consumes IME insets so actions stay
 above the keyboard; Export record reachable from the normal switcher menu
 (full About stays 0.4.0); downgrade to 0.2.1 is out of scope and carries no
 warning requirement.
+Closed 2026-12-25 (grill round — Claude Build + Qwen Domain, owner-chosen;
+see "Grill round decisions" above): Setup is 2-step with no new required
+fields; the day-cycle line is elapsed+boundary+next for timed tanks only,
+static on resume (no ticker, ADR 0017 stands); the reason cap stays 120 code
+points with the silent drop fixed in UX only (decode already fails closed —
+verified in `EventCodec.optionalReason`); the Chronicle graph is "History"
+with exact sawtooth vertices, 90-cap with crossing vertex, no bucketing,
+no tap-isolate/marker tap in v1; About gets a quiet Home affordance, Export
+moves to About (staying on notices), notices keep Export + Delete everything
++ About; the app lock is opt-in KeyguardManager confirm-credential on all
+APIs (no dependency, no `USE_BIOMETRIC`, no biometric promise, no custom
+PIN), `FLAG_SECURE` off, own ADR 0018 and own release after About. Still
+open ship-gate, not a decision: crisis locale + verified sources. (Feedback
+address supplied 2026-12-25 on the condition that it is never rendered in
+the UI — it exists only as the `mailto:` intent target, visible in the mail
+app, including no display in the failure notice; this overrides the brief's
+selectable-address fallback. Discord invite cleared the same day: `7UaEZS7xWD`
+verified live via the Discord invite API — never-expires, guild “Hammer1900
+Support”, `#unhook` channel; owner re-supplied the code the same day.)
 
 ## Not planned
 

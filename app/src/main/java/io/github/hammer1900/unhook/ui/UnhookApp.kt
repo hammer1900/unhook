@@ -37,13 +37,16 @@ import java.io.IOException
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val SCREEN_HOME = "home"
 private const val SCREEN_SETUP = "setup"
 private const val SCREEN_CHRONICLE = "chronicle"
+private const val SCREEN_TANK_HISTORY = "tankHistory"
 private const val SCREEN_RENAME = "rename"
+private const val SCREEN_ABOUT = "about"
 private const val TAG = "unhook"
 
 /**
@@ -57,6 +60,8 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
     val context = LocalContext.current
     var screen by rememberSaveable { mutableStateOf(SCREEN_HOME) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedTankId by rememberSaveable { mutableStateOf<Int?>(null) }
+    var tankHistoryReturn by rememberSaveable { mutableStateOf(SCREEN_CHRONICLE) }
     val initialNow = remember { LocalDateTime.now() }
     var today by remember { mutableStateOf(initialNow.toLocalDate()) }
     var nowTime by remember { mutableStateOf(TimeOfDay(initialNow.hour, initialNow.minute)) }
@@ -216,15 +221,35 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
         if (chosen != null && chosen.vesselId != selectedId) selectedId = chosen.vesselId
     }
 
+    // On Home/Chronicle with nothing open, re-derive at each minute boundary so the elapsed
+    // clock under each day count climbs live (and the count ticks over at 24:00).
+    LaunchedEffect(screen, overlay) {
+        val onReadScreen = screen == SCREEN_HOME ||
+            screen == SCREEN_CHRONICLE ||
+            screen == SCREEN_TANK_HISTORY
+        if (!onReadScreen || overlay != Overlay.None) return@LaunchedEffect
+        while (true) {
+            delay(millisUntilNextMinute(LocalDateTime.now()))
+            if (!busy) reload()
+        }
+    }
+
+    fun openTankHistory(from: String, tankId: Int) {
+        tankHistoryReturn = from
+        selectedTankId = tankId
+        screen = SCREEN_TANK_HISTORY
+    }
+
     val vessels = (load as? RecordLoad.Ready)?.vessels.orEmpty()
     val selected = selectedVessel(load, selectedId)
     val hasVessels = vessels.isNotEmpty()
     val actions = HomeActions(
         selectVessel = { selectedId = it },
         newVessel = { screen = SCREEN_SETUP },
-        exportRecord = { overlay = Overlay.ExportRecord },
         recordSlip = { overlay = Overlay.Choose },
         openChronicle = { screen = SCREEN_CHRONICLE },
+        openTankHistory = { openTankHistory(SCREEN_HOME, it) },
+        openAbout = { screen = SCREEN_ABOUT },
         renameVessel = { screen = SCREEN_RENAME },
         confirmDelete = { vesselId, label ->
             overlay = Overlay.ConfirmDelete(vesselId, label, vessels.size == 1)
@@ -234,20 +259,29 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
     BackHandler(
         enabled = overlay != Overlay.None ||
             screen == SCREEN_CHRONICLE ||
+            screen == SCREEN_TANK_HISTORY ||
             screen == SCREEN_RENAME ||
+            screen == SCREEN_ABOUT ||
             (screen == SCREEN_SETUP && hasVessels),
     ) {
-        if (overlay != Overlay.None) {
-            overlay = Overlay.None
-        } else {
-            screen = SCREEN_HOME
+        when {
+            overlay != Overlay.None -> overlay = Overlay.None
+            screen == SCREEN_TANK_HISTORY -> screen = tankHistoryReturn
+            else -> screen = SCREEN_HOME
         }
     }
 
     UnhookTheme {
         val palette = LocalUnhookPalette.current
         Box(Modifier.fillMaxSize().background(palette.background)) {
-            when (val current = load) {
+            if (screen == SCREEN_ABOUT) {
+                AboutScreen(
+                    onBack = { screen = SCREEN_HOME },
+                    onExport = { overlay = Overlay.ExportRecord },
+                    onDeleteAll = { overlay = Overlay.ConfirmDeleteAll },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            } else when (val current = load) {
                 null -> LoadingNotice(Modifier.fillMaxSize())
                 RecordLoad.Empty -> SetupScreen(
                     hasVessels = false,
@@ -277,10 +311,18 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                         onCancel = { screen = SCREEN_HOME },
                         modifier = Modifier.fillMaxSize(),
                     )
+                    screen == SCREEN_TANK_HISTORY && selected != null && selectedTankId != null &&
+                        selected.tanks.any { it.id == selectedTankId } -> TankHistoryScreen(
+                        state = selected,
+                        tankId = selectedTankId ?: 0,
+                        onBack = { screen = tankHistoryReturn },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     screen == SCREEN_CHRONICLE && selected != null -> ChronicleScreen(
                         state = selected,
                         onBack = { screen = SCREEN_HOME },
                         modifier = Modifier.fillMaxSize(),
+                        onOpenTank = { openTankHistory(SCREEN_CHRONICLE, it) },
                     )
                     selected != null -> HomeScreen(
                         state = selected,
@@ -293,12 +335,14 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                 is RecordLoad.ReadOnly -> ReadOnlyNotice(
                     schemaVersion = current.schemaVersion,
                     onExport = { overlay = Overlay.ExportRecord },
+                    onAbout = { screen = SCREEN_ABOUT },
                     onDeleteAll = { overlay = Overlay.ConfirmDeleteAll },
                     modifier = Modifier.fillMaxSize(),
                 )
                 is RecordLoad.Corrupt -> CorruptNotice(
                     lineNumber = current.lineNumber,
                     onExport = { overlay = Overlay.ExportRecord },
+                    onAbout = { screen = SCREEN_ABOUT },
                     onDeleteAll = { overlay = Overlay.ConfirmDeleteAll },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -351,6 +395,12 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
             ErrorDialog(message = message, onDismiss = { error = null })
         }
     }
+}
+
+/** Milliseconds from [now] to the next whole minute, plus a small settle buffer. */
+private fun millisUntilNextMinute(now: LocalDateTime): Long {
+    val intoMinute = now.second * 1000L + now.nano / 1_000_000L
+    return (60_000L - intoMinute).coerceAtLeast(1L) + 50L
 }
 
 private fun writeError(e: Exception): String = when (e) {

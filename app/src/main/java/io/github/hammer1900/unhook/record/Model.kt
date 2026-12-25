@@ -126,6 +126,62 @@ fun daysBetween(
     return days.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 }
 
+/**
+ * Where a tank sits inside its current 24-hour span. Derived from the same nominal-minute math
+ * as [daysBetween]; never reads a clock. [minutesIntoDay] is the elapsed time inside the span
+ * (0 at the anchor, climbing toward 1440). An untimed anchor still ticks at local midnight, so
+ * its span is the calendar day and [minutesIntoDay] is the time since midnight; only a missing
+ * as-of time leaves the minute fields null.
+ */
+data class DayCycle(
+    val days: Int,
+    val timed: Boolean,
+    val anchorTime: TimeOfDay? = null,
+    val minutesIntoDay: Int? = null,
+    val minutesUntilNextDay: Int? = null,
+) {
+    /** True only when every field a boundary display needs is present. */
+    val isTimedComplete: Boolean
+        get() = listOf(
+            timed,
+            anchorTime != null,
+            minutesIntoDay != null,
+            minutesUntilNextDay != null,
+        ).all { it }
+}
+
+/** The 24-hour position at [asOf] for a tank anchored at [anchor]. Boundaries are anchor + N*24h. */
+fun dayCycle(
+    anchor: LocalDate,
+    anchorTime: TimeOfDay?,
+    asOf: LocalDate,
+    asOfTime: TimeOfDay?,
+): DayCycle {
+    val days = daysBetween(anchor, anchorTime, asOf, asOfTime)
+    return when {
+        // Calendar days tick at local midnight, so an untimed anchor's span runs since 00:00.
+        anchorTime == null && asOfTime != null -> DayCycle(
+            days = days,
+            timed = false,
+            minutesIntoDay = asOfTime.minuteOfDay,
+            minutesUntilNextDay = MINUTES_PER_DAY - asOfTime.minuteOfDay,
+        )
+        anchorTime == null || asOfTime == null -> DayCycle(days = days, timed = false)
+        else -> {
+            val nominalMinutes = ChronoUnit.DAYS.between(anchor, asOf) * MINUTES_PER_DAY +
+                (asOfTime.minuteOfDay - anchorTime.minuteOfDay).toLong()
+            val intoDay = (nominalMinutes.coerceAtLeast(0L) % MINUTES_PER_DAY).toInt()
+            DayCycle(
+                days = days,
+                timed = true,
+                anchorTime = anchorTime,
+                minutesIntoDay = intoDay,
+                minutesUntilNextDay = MINUTES_PER_DAY - intoDay,
+            )
+        }
+    }
+}
+
 const val MAX_REASON_CODE_POINTS = 120
 
 /** Trim a reason and collapse whitespace/newlines to single spaces. */
@@ -157,7 +213,12 @@ fun resolveTankName(name: String?, id: Int): String =
 data class TankDef(val id: Int, val name: String?)
 
 /** A tank as it stands today. Days are derived from the anchor, never stored. */
-data class TankState(val id: Int, val name: String, val days: Int) {
+data class TankState(
+    val id: Int,
+    val name: String,
+    val days: Int,
+    val dayCycle: DayCycle? = null,
+) {
     val isDark: Boolean get() = days == 0
 
     /** Duplicate names are shown with the tank's ordinal, so the list stays readable. */

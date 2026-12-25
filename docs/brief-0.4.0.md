@@ -14,6 +14,26 @@ rename.
 4. **Crisis resources.** A static, neutral directory. Ships only once the locale
    is chosen; until then the section is absent, not half-written.
 5. **Feedback.** An empty mail draft to the author.
+6. **Discord.** A link to the app's Discord server, invite
+   `https://discord.gg/7UaEZS7xWD` (verified live, never-expires, 2026-12-25).
+7. **GitHub.** A request to star the repository, saying it motivates the
+   author and helps others find the app.
+
+### Held for grills (2026-12-21): switcher load and About placement
+
+The 0.4.0 line "About is reachable from the switcher" is now contested. The
+switcher (ADR 0006/0009) was names-only navigation and already carries Rename,
+New vessel, Export record (ADR 0017 interim escape path) and Delete
+(ADR 0012). Proposal to grill before building:
+
+- Keep the switcher vessel-scoped: names, Rename, New vessel, Delete.
+- Move Export record out of the normal switcher into About now that About
+  exists; keep Export on the read-only/corrupt notices.
+- Give About its own quiet Home affordance, separate from the habit name.
+
+This would reverse the 2026-12-18/ADR 0017 position that Export is in the
+normal switcher and the brief's "reachable from the switcher" entry. Not
+decided, no code changed.
 
 ## 1. About and the dead ends
 
@@ -91,8 +111,28 @@ If no mail app exists, the row does not crash: it shows a short notice with the
 address, selectable so it can be copied. No address on the page until the tap, as
 decided; it is still readable by anyone who unpacks the APK, which is accepted.
 
-The privacy block must admit the one thing that leaves: the mail app sends what the
-user types. Nothing else leaves the app.
+The privacy block must admit what can leave: the mail app sends what the
+user types, and tapping the Discord or GitHub row opens an external app or
+site. Nothing leaves automatically; the app has no network code.
+
+## 6. Discord
+
+One row: "Discord" (or the decided label) launching the app's Discord server
+invite with `ACTION_VIEW` on `https:`; no `INTERNET` permission. Same
+`ActivityNotFoundException` fallback as crisis links (short notice, no crash,
+no `resolveActivity` preflight). The invite URL is `https://discord.gg/7UaEZS7xWD`
+(verified live, never-expires, 2026-12-25); never ship a placeholder link. Copy says the browser or Discord app opens and the
+server is external to the app; no "join us" pressure. Privacy block must also
+admit that tapping an external link leaves the app.
+
+## 7. GitHub star request
+
+One row: "Star on GitHub" (or the decided label) opening
+`https://github.com/hammer1900/unhook` with `ACTION_VIEW`; no `INTERNET`
+permission, same missing-handler fallback. Copy may say plainly that a star
+motivates the author and helps others find the app. No count, no badge, no
+nag, no rating prompt, no "free" claim. The app never checks whether the repo
+is starred. Privacy block accounts for the external link like Discord.
 
 ## Tests
 

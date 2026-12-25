@@ -69,9 +69,10 @@ private fun previewSlip(): SlipRecord = SlipRecord(
 private fun previewActions() = HomeActions(
     selectVessel = {},
     newVessel = {},
-    exportRecord = {},
     recordSlip = {},
     openChronicle = {},
+    openTankHistory = {},
+    openAbout = {},
     renameVessel = {},
     confirmDelete = { _, _ -> },
 )
@@ -131,6 +132,14 @@ internal fun HomeBackdatedPreview() {
     val state = previewState(listOf(300, 300, 300))
     UnhookTheme {
         HomeScreen(state, listOf(state), previewActions())
+    }
+}
+
+@Preview(name = "About", widthDp = 360, heightDp = 800, showBackground = true)
+@Composable
+internal fun AboutPreview() {
+    UnhookTheme {
+        AboutScreen(onBack = {}, onExport = {}, onDeleteAll = {})
     }
 }
 

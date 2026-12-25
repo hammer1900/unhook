@@ -350,21 +350,27 @@ private fun SlipForm(
         )
         TextField(
             value = draft.reason,
-            onValueChange = { value ->
-                if (value.codePointCount(0, value.length) <= MAX_REASON_CODE_POINTS) {
-                    onDraft(draft.copy(reason = value))
-                }
-            },
+            onValueChange = { value -> onDraft(draft.copy(reason = value)) },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge,
             colors = lineFieldColors(),
             modifier = Modifier.fillMaxWidth(),
         )
+        val normalized = normalizedReasonOrNull(draft.reason)
+        if (normalized != null) {
+            val count = normalized.codePointCount(0, normalized.length)
+            Text(
+                text = "$count / $MAX_REASON_CODE_POINTS",
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.muted,
+            )
+        }
         if (reasonInvalid) {
             Text(
-                text = "At most $MAX_REASON_CODE_POINTS characters.",
+                text = "Limit $MAX_REASON_CODE_POINTS code points. " +
+                    "Emoji may count as more than one.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = palette.rust,
+                color = palette.text,
             )
         }
     }

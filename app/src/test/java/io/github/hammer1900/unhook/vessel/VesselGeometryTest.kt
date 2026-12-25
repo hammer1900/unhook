@@ -1,7 +1,9 @@
 package io.github.hammer1900.unhook.vessel
 
+import io.github.hammer1900.unhook.record.DayCycle
 import io.github.hammer1900.unhook.record.Mode
 import io.github.hammer1900.unhook.record.Rank
+import io.github.hammer1900.unhook.record.TimeOfDay
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -76,6 +78,49 @@ class VesselGeometryTest {
     fun `a full day count never divides by zero`() {
         val geometry = computeVesselGeometry(view(listOf(0), mean = 0.0))
         assertFalse(geometry.tanks.single().fill.isNaN())
+    }
+
+    private fun timedTank(id: Int, name: String, days: Int, into: Int): VesselTank =
+        VesselTank(
+            id = id,
+            name = name,
+            days = days,
+            dayCycle = DayCycle(
+                days = days,
+                timed = true,
+                anchorTime = TimeOfDay(22, 0),
+                minutesIntoDay = into,
+                minutesUntilNextDay = 1440 - into,
+            ),
+        )
+
+    @Test
+    fun `the elapsed clock starts at zero and climbs toward the next day`() {
+        assertEquals("00:00", timedTank(0, "Kitchen", 0, 0).elapsedClock())
+        assertEquals("00:40", timedTank(0, "Kitchen", 0, 40).elapsedClock())
+        assertEquals("01:00", timedTank(0, "Kitchen", 0, 60).elapsedClock())
+        assertEquals("19:00", timedTank(0, "Kitchen", 0, 1140).elapsedClock())
+        assertEquals("21:30", timedTank(0, "Kitchen", 0, 1290).elapsedClock())
+        assertEquals("23:59", timedTank(0, "Kitchen", 0, 1439).elapsedClock())
+    }
+
+    @Test
+    fun `the accessible summary speaks elapsed time, never a fixed next time`() {
+        val view = VesselView(
+            habitName = "Nights",
+            mode = Mode.SPLIT,
+            tanks = listOf(
+                timedTank(0, "Phone", 0, 40),
+                VesselTank(1, "Desk", 3, DayCycle(days = 3, timed = false, minutesIntoDay = 480)),
+            ),
+            mean = 1.5,
+            rank = Rank.PRISONER,
+            fill = 0.0,
+        )
+        val summary = accessibleSummary(view)
+        assertTrue(summary.contains("Phone: 0 days, elapsed 00:40"))
+        assertTrue(summary.contains("Desk: 3 days, elapsed 08:00"))
+        assertFalse(summary.contains("next"))
     }
 
     @Test

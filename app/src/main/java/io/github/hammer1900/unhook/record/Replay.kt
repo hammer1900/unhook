@@ -323,11 +323,11 @@ object Replay {
         for (record in records) {
             anchors[record.tankId] = Anchor(record.date, record.time)
         }
-        val days = tanks.associate { tank ->
+        val cycles = tanks.associate { tank ->
             val anchor = anchors.getValue(tank.id)
-            tank.id to daysBetween(anchor.date, anchor.time, today, now)
+            tank.id to dayCycle(anchor.date, anchor.time, today, now)
         }
-        val mean = meanOf(tanks.map { days.getValue(it.id) })
+        val mean = meanOf(tanks.map { cycles.getValue(it.id).days })
         val rank = Ladder.rankForMean(mean)
         return ReplayResult(
             vesselId = setupEvent.vesselId,
@@ -335,7 +335,10 @@ object Replay {
             mode = setup.mode,
             setupDate = setupEvent.localDate,
             today = today,
-            tanks = tanks.map { TankState(it.id, names.getValue(it.id), days.getValue(it.id)) },
+            tanks = tanks.map {
+                val cycle = cycles.getValue(it.id)
+                TankState(it.id, names.getValue(it.id), cycle.days, cycle)
+            },
             mean = mean,
             rank = rank,
             fill = Ladder.fill(mean, rank),

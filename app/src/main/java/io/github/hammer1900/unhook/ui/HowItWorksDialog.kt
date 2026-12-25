@@ -102,8 +102,13 @@ fun HowItWorksDialog(onDismiss: () -> Unit) {
                 )
                 Question(
                     "Chronicle.",
-                    "The Chronicle is the per-vessel record of slips: date, tank, days lost, " +
-                        "rank before and after, and the average days held. Linked slips stay " +
+                    "The Chronicle is the per-vessel summary. Each tank on its own: days " +
+                        "clean now, slips on that tank, and its last slip. Tap a tank — " +
+                        "on Home under the vessel, or in the Chronicle — to open its " +
+                        "history: its slips grouped by month, newest first, with date, " +
+                        "days held before each slip, and rank before and after. A linked " +
+                        "slip appears in each tank's history, marked with the tanks it " +
+                        "linked with. Linked slips stay " +
                         "one row per slip in one occasion. A rename changes the name here too. " +
                         "A late slip recomputes it; an undone slip disappears.",
                 )

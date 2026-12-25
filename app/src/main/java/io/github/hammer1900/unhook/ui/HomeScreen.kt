@@ -24,6 +24,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hammer1900.unhook.record.ReplayResult
@@ -67,12 +69,25 @@ fun HomeScreen(
             .statusBarsPadding(),
     ) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)) {
-            HabitNameSwitcher(
-                name = displayHabitName(vessels, state),
-                vessels = vessels,
-                selected = state,
-                actions = actions,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                HabitNameSwitcher(
+                    name = displayHabitName(vessels, state),
+                    vessels = vessels,
+                    selected = state,
+                    actions = actions,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(
+                    onClick = actions.openAbout,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text = "About",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.muted,
+                    )
+                }
+            }
             Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Crest(
@@ -110,6 +125,7 @@ fun HomeScreen(
             Vessel(
                 view = view,
                 modifier = Modifier.fillMaxWidth().weight(1f),
+                onTankClick = actions.openTankHistory,
             )
             Spacer(Modifier.height(16.dp))
             Row(
@@ -144,9 +160,10 @@ fun HomeScreen(
 class HomeActions(
     val selectVessel: (String) -> Unit,
     val newVessel: () -> Unit,
-    val exportRecord: () -> Unit,
     val recordSlip: () -> Unit,
     val openChronicle: () -> Unit,
+    val openTankHistory: (Int) -> Unit,
+    val openAbout: () -> Unit,
     val renameVessel: () -> Unit,
     val confirmDelete: (vesselId: String, label: String) -> Unit,
 )
@@ -158,11 +175,12 @@ private fun HabitNameSwitcher(
     vessels: List<ReplayResult>,
     selected: ReplayResult,
     actions: HomeActions,
+    modifier: Modifier = Modifier,
 ) {
     val palette = LocalUnhookPalette.current
     var open by remember { mutableStateOf(false) }
 
-    BoxWithConstraints {
+    BoxWithConstraints(modifier) {
         Row(
             modifier = Modifier
                 .widthIn(max = maxWidth)
@@ -240,14 +258,6 @@ private fun HabitNameSwitcher(
                 onClick = {
                     open = false
                     actions.newVessel()
-                },
-            )
-            MenuRow(
-                label = "Export record",
-                selected = false,
-                onClick = {
-                    open = false
-                    actions.exportRecord()
                 },
             )
             HorizontalDivider(

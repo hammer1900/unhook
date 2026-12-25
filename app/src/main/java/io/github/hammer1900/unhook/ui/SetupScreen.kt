@@ -39,19 +39,33 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -68,6 +82,30 @@ import java.time.format.FormatStyle
 
 internal const val MAX_NAME_LENGTH = 120
 internal const val MAX_TANK_NAME_LENGTH = 40
+private const val STEP_NAME_MODE = 0
+private const val STEP_TANKS_START = 1
+private const val UNSET_DATE = -1L
+
+/**
+ * Begin is earned, not defaulted into: a name (and the cliff confirmation for Together), an
+ * explicitly chosen start date, an explicit time choice (a time, or none), and — in Split —
+ * a name for every tank. Pure so the gate is JVM-testable without a UI.
+ */
+@Suppress("LongParameterList")
+internal fun canBeginSetup(
+    habitName: String,
+    mode: Mode,
+    confirmed: Boolean,
+    dateChosen: Boolean,
+    timeChoiceMade: Boolean,
+    tankNames: List<String>,
+    timeError: String?,
+): Boolean {
+    val nameOk = habitName.trim().isNotEmpty() && (mode == Mode.SPLIT || confirmed)
+    val tanksOk = mode == Mode.TOGETHER ||
+        (tankNames.isNotEmpty() && tankNames.all { it.isNotBlank() })
+    return listOf(nameOk, dateChosen, timeChoiceMade, tanksOk, timeError == null).all { it }
+}
 
 /**
  * Setup creates one vessel. Split is the default: a required habit name, 2–10 components, and a
@@ -86,25 +124,53 @@ fun SetupScreen(
     modifier: Modifier = Modifier,
 ) {
     val palette = LocalUnhookPalette.current
-    var mode by remember { mutableStateOf(Mode.SPLIT) }
-    var habitName by remember { mutableStateOf("") }
-    var tankCount by remember { mutableIntStateOf(Mode.SPLIT.defaultTanks) }
-    var tankNames by remember { mutableStateOf(List(Mode.SPLIT.defaultTanks) { "" }) }
-    var confirmed by remember { mutableStateOf(false) }
-    var startEpochDay by rememberSaveable { mutableLongStateOf(today.toEpochDay()) }
+    val focusManager = LocalFocusManager.current
+    var step by rememberSaveable { mutableIntStateOf(STEP_NAME_MODE) }
+    var modeName by rememberSaveable { mutableStateOf(Mode.SPLIT.name) }
+    val mode = Mode.entries.firstOrNull { it.name == modeName } ?: Mode.SPLIT
+    var habitName by rememberSaveable { mutableStateOf("") }
+    var tankCount by rememberSaveable { mutableIntStateOf(Mode.SPLIT.defaultTanks) }
+    var tankNames by rememberSaveable(
+        stateSaver = listSaver<List<String>, String>(
+            save = { it },
+            restore = { it.toList() },
+        ),
+    ) { mutableStateOf(List(Mode.SPLIT.defaultTanks) { "" }) }
+    var confirmed by rememberSaveable { mutableStateOf(false) }
+    var startEpochDay by rememberSaveable { mutableLongStateOf(UNSET_DATE) }
     var startTimeMinute by rememberSaveable { mutableIntStateOf(-1) }
-    val startDate = LocalDate.ofEpochDay(startEpochDay)
+    var timeChoiceMade by rememberSaveable { mutableStateOf(false) }
+    val componentFocus = remember(tankCount) { List(tankCount) { FocusRequester() } }
+    val componentBringIntoView = remember(tankCount) { List(tankCount) { BringIntoViewRequester() } }
+    var focusedComponent by remember { mutableIntStateOf(-1) }
+    LaunchedEffect(focusedComponent) {
+        if (focusedComponent in componentBringIntoView.indices) {
+            componentBringIntoView[focusedComponent].bringIntoView()
+        }
+    }
+    BackHandler(enabled = step == STEP_TANKS_START) { step = STEP_NAME_MODE }
+    val startDate = if (startEpochDay >= 0) LocalDate.ofEpochDay(startEpochDay) else null
     val startTime = if (startTimeMinute >= 0) {
         TimeOfDay(startTimeMinute / 60, startTimeMinute % 60)
     } else {
         null
     }
-    val timeError = if (isFutureTime(startDate, startTime, today, nowTime)) {
+    val timeError = if (startDate != null && isFutureTime(startDate, startTime, today, nowTime)) {
         "Time cannot be later than now."
     } else {
         null
     }
     var faqOpen by rememberSaveable { mutableStateOf(false) }
+    val step1Valid = habitName.trim().isNotEmpty() && (mode == Mode.SPLIT || confirmed)
+    val fullValid = canBeginSetup(
+        habitName = habitName,
+        mode = mode,
+        confirmed = confirmed,
+        dateChosen = startDate != null,
+        timeChoiceMade = timeChoiceMade,
+        tankNames = tankNames,
+        timeError = timeError,
+    )
 
     Scaffold(
         modifier = modifier
@@ -117,22 +183,25 @@ fun SetupScreen(
         topBar = { SetupTopBar(hasVessels = hasVessels, onCancel = onCancel) },
         bottomBar = {
             SetupBar(
+                label = if (step == STEP_NAME_MODE) "Next" else "Begin",
                 busy = busy,
-                enabled = habitName.trim().isNotEmpty() &&
-                    (mode == Mode.SPLIT || confirmed) &&
-                    timeError == null,
+                enabled = if (step == STEP_NAME_MODE) step1Valid else fullValid,
                 onBegin = {
-                    onBegin(
-                        mode,
-                        habitName.trim(),
-                        if (mode == Mode.TOGETHER) {
-                            listOf<String?>(null)
-                        } else {
-                            tankNames.map { it.ifBlank { null } }
-                        },
-                        startDate,
-                        startTime,
-                    )
+                    if (step == STEP_NAME_MODE) {
+                        if (step1Valid) step = STEP_TANKS_START
+                    } else if (fullValid && startDate != null) {
+                        onBegin(
+                            mode,
+                            habitName.trim(),
+                            if (mode == Mode.TOGETHER) {
+                                listOf<String?>(null)
+                            } else {
+                                tankNames.map { it.trim() }
+                            },
+                            startDate,
+                            startTime,
+                        )
+                    }
                 },
             )
         },
@@ -141,7 +210,7 @@ fun SetupScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(remember(step) { ScrollState(0) })
                 .padding(horizontal = 24.dp, vertical = 18.dp),
         ) {
             Text(
@@ -151,43 +220,84 @@ fun SetupScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Each vessel is one habit. You can add another for a different habit.",
-                style = MaterialTheme.typography.bodyLarge,
+                text = when {
+                    step == STEP_NAME_MODE -> "Step 1 of 2 · Name and mode"
+                    mode == Mode.SPLIT -> "Step 2 of 2 · Tanks and start"
+                    else -> "Step 2 of 2 · Start date and time"
+                },
+                style = MaterialTheme.typography.labelSmall,
                 color = palette.muted,
             )
-            TextButton(
-                onClick = { faqOpen = true },
-                contentPadding = PaddingValues(0.dp),
-                modifier = Modifier.heightIn(min = 48.dp),
-            ) {
+            if (step == STEP_TANKS_START) {
+                TextButton(
+                    onClick = { step = STEP_NAME_MODE },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text = "Back",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.accent,
+                    )
+                }
                 Text(
-                    text = "How it works",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = palette.accent,
+                    text = habitName.trim() +
+                        if (mode == Mode.SPLIT) " · Split" else " · Together (one tank)",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.text,
                 )
+            } else {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "Name the habit and choose how its tanks work. " +
+                        "You'll set the start date, time and tank details next.",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.muted,
+                )
+                TextButton(
+                    onClick = { faqOpen = true },
+                    contentPadding = PaddingValues(0.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(
+                        text = "How it works",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = palette.accent,
+                    )
+                }
             }
 
             Spacer(Modifier.height(24.dp))
-            ModeGroup(
-                mode = mode,
-                onModeChange = { chosen ->
-                    mode = chosen
-                    confirmed = false
-                    tankCount = chosen.defaultTanks
-                    tankNames = List(chosen.defaultTanks) { "" }
-                },
-            )
+            if (step == STEP_NAME_MODE) {
+                ModeGroup(
+                    mode = mode,
+                    onModeChange = { chosen ->
+                        modeName = chosen.name
+                        confirmed = false
+                        tankCount = chosen.defaultTanks
+                        tankNames = List(chosen.defaultTanks) { "" }
+                    },
+                )
 
-            if (mode == Mode.TOGETHER) {
-                Spacer(Modifier.height(10.dp))
-                TogetherConfirm(confirmed = confirmed, onConfirmChange = { confirmed = it })
+                if (mode == Mode.TOGETHER) {
+                    Spacer(Modifier.height(10.dp))
+                    TogetherConfirm(confirmed = confirmed, onConfirmChange = { confirmed = it })
+                }
+
+                Spacer(Modifier.height(26.dp))
+                HabitNameField(
+                    name = habitName,
+                    onChange = { if (it.length <= MAX_NAME_LENGTH) habitName = it },
+                    onNext = {
+                        if (step1Valid) {
+                            step = STEP_TANKS_START
+                        } else {
+                            focusManager.clearFocus()
+                        }
+                    },
+                )
             }
-
-            Spacer(Modifier.height(26.dp))
-            HabitNameField(
-                name = habitName,
-                onChange = { if (it.length <= MAX_NAME_LENGTH) habitName = it },
-            )
+            if (step == STEP_TANKS_START) {
             Spacer(Modifier.height(24.dp))
             StartDateRow(
                 startDate = startDate,
@@ -200,6 +310,10 @@ fun SetupScreen(
                 defaultTime = nowTime ?: TimeOfDay(12, 0),
                 onChange = { startTimeMinute = it?.minuteOfDay ?: -1 },
                 error = timeError,
+                label = "Time of day",
+                requireChoice = true,
+                choiceMade = timeChoiceMade,
+                onChoiceMade = { timeChoiceMade = it },
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -213,6 +327,23 @@ fun SetupScreen(
                 style = MaterialTheme.typography.labelSmall,
                 color = palette.muted,
             )
+
+            if (mode == Mode.TOGETHER) {
+                Spacer(Modifier.height(12.dp))
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = palette.rust.copy(alpha = 0.06f),
+                    border = BorderStroke(1.dp, palette.rust.copy(alpha = 0.35f)),
+                ) {
+                    Text(
+                        text = "Together: one tank. One slip empties it and the rank " +
+                            "becomes prisoner.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.text,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
+            }
 
             if (mode == Mode.SPLIT) {
                 Spacer(Modifier.height(24.dp))
@@ -250,7 +381,7 @@ fun SetupScreen(
                     color = palette.text,
                 )
                 Text(
-                    text = "Optional. The fallback is Tank 1, Tank 2…",
+                    text = "Required. Name each tank.",
                     style = MaterialTheme.typography.labelSmall,
                     color = palette.muted,
                 )
@@ -264,9 +395,43 @@ fun SetupScreen(
                                 tankNames = tankNames.toMutableList().apply { set(index, value) }
                             }
                         },
+                        isLast = index == tankNames.lastIndex,
+                        onNext = {
+                            componentFocus.getOrNull(index + 1)?.requestFocus()
+                        },
+                        onDone = { focusManager.clearFocus() },
+                        modifier = Modifier
+                            .then(
+                                if (index in componentFocus.indices) {
+                                    Modifier.focusRequester(componentFocus[index])
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .then(
+                                if (index in componentBringIntoView.indices) {
+                                    Modifier.bringIntoViewRequester(componentBringIntoView[index])
+                                } else {
+                                    Modifier
+                                },
+                            )
+                            .onFocusChanged {
+                                if (it.isFocused) focusedComponent = index
+                            },
                     )
                 }
             }
+
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = if (mode == Mode.SPLIT) {
+                    "Mode, start date, time and tank count can't be changed after Begin."
+                } else {
+                    "Mode, start date and time can't be changed after Begin."
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = palette.muted,
+            )
 
             Spacer(Modifier.height(22.dp))
             Text(
@@ -290,6 +455,7 @@ fun SetupScreen(
                 color = palette.muted,
             )
             Spacer(Modifier.height(8.dp))
+            }
         }
     }
 
@@ -403,7 +569,7 @@ private fun TogetherConfirm(confirmed: Boolean, onConfirmChange: (Boolean) -> Un
 }
 
 @Composable
-private fun HabitNameField(name: String, onChange: (String) -> Unit) {
+private fun HabitNameField(name: String, onChange: (String) -> Unit, onNext: () -> Unit) {
     val palette = LocalUnhookPalette.current
     Text(
         text = "Habit name",
@@ -427,12 +593,26 @@ private fun HabitNameField(name: String, onChange: (String) -> Unit) {
             lineHeight = 30.sp,
         ),
         colors = lineFieldColors(),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = ImeAction.Next,
+        ),
+        keyboardActions = KeyboardActions(onNext = { onNext() }),
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
+@Suppress("LongParameterList")
 @Composable
-private fun ComponentField(value: String, index: Int, onChange: (String) -> Unit) {
+private fun ComponentField(
+    value: String,
+    index: Int,
+    onChange: (String) -> Unit,
+    isLast: Boolean,
+    onNext: () -> Unit,
+    onDone: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val palette = LocalUnhookPalette.current
     TextField(
         value = value,
@@ -447,7 +627,14 @@ private fun ComponentField(value: String, index: Int, onChange: (String) -> Unit
         singleLine = true,
         textStyle = MaterialTheme.typography.bodyLarge,
         colors = lineFieldColors(),
-        modifier = Modifier.fillMaxWidth(),
+        keyboardOptions = KeyboardOptions(
+            imeAction = if (isLast) ImeAction.Done else ImeAction.Next,
+        ),
+        keyboardActions = KeyboardActions(
+            onNext = { onNext() },
+            onDone = { onDone() },
+        ),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 
@@ -523,13 +710,13 @@ private fun StepperButton(label: String, enabled: Boolean, onClick: () -> Unit) 
 
 @Composable
 private fun StartDateRow(
-    startDate: LocalDate,
+    startDate: LocalDate?,
     today: LocalDate,
     onChange: (LocalDate) -> Unit,
 ) {
     val palette = LocalUnhookPalette.current
     val context = LocalContext.current
-    val formatted = startDate.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
+    val formatted = startDate?.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     Text(
         text = "Started on",
         style = MaterialTheme.typography.labelLarge,
@@ -540,17 +727,17 @@ private fun StartDateRow(
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .clickable(role = Role.Button) {
-                showStartDatePicker(context, startDate, today, onChange)
+                showStartDatePicker(context, startDate ?: today, today, onChange)
             },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = formatted,
+            text = formatted ?: "Choose a date",
             style = MaterialTheme.typography.titleMedium,
-            color = palette.text,
+            color = if (startDate == null) palette.muted else palette.text,
             modifier = Modifier.weight(1f),
         )
-        if (startDate != today) {
+        if (startDate != null && startDate != today) {
             Text(
                 text = "Today",
                 style = MaterialTheme.typography.labelLarge,
@@ -562,7 +749,7 @@ private fun StartDateRow(
         }
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "Change",
+            text = if (startDate == null) "Choose" else "Change",
             style = MaterialTheme.typography.labelLarge,
             color = palette.accent,
         )
@@ -595,7 +782,7 @@ private fun showStartDatePicker(
 }
 
 @Composable
-private fun SetupBar(busy: Boolean, enabled: Boolean, onBegin: () -> Unit) {
+private fun SetupBar(label: String, busy: Boolean, enabled: Boolean, onBegin: () -> Unit) {
     val palette = LocalUnhookPalette.current
     Box(
         modifier = Modifier
@@ -605,7 +792,7 @@ private fun SetupBar(busy: Boolean, enabled: Boolean, onBegin: () -> Unit) {
             .padding(horizontal = 16.dp, vertical = 10.dp),
     ) {
         PrimaryPill(
-            label = "Begin",
+            label = label,
             onClick = onBegin,
             modifier = Modifier.fillMaxWidth(),
             enabled = !busy && enabled,

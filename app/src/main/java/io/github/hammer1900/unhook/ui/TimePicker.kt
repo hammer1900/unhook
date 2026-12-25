@@ -4,28 +4,24 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TimeInput
+import androidx.compose.material3.TimePickerDefaults
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.hammer1900.unhook.record.TimeOfDay
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
@@ -44,10 +40,11 @@ fun formatDate(date: LocalDate): String =
 fun formatDateWithTime(date: LocalDate, time: TimeOfDay?): String =
     if (time == null) formatDate(date) else "${formatDate(date)} · ${formatTime(time)}"
 
-/** Rounds an optional time down to the 5-minute picker step. */
-fun roundedTime(time: TimeOfDay?): TimeOfDay? =
-    time?.let { TimeOfDay(it.hour, (it.minute / 5) * 5) }
-
+/**
+ * The optional time-of-day row. With [requireChoice] (Setup), "not chosen yet" is a real
+ * state: the user must either pick a time or explicitly choose no time. Without it (slip
+ * recording), no time is simply the standing choice.
+ */
 @Suppress("LongMethod", "LongParameterList")
 @Composable
 fun OptionalTimeRow(
@@ -57,9 +54,25 @@ fun OptionalTimeRow(
     modifier: Modifier = Modifier,
     label: String = "Time (optional)",
     error: String? = null,
+    requireChoice: Boolean = false,
+    choiceMade: Boolean = true,
+    onChoiceMade: (Boolean) -> Unit = {},
 ) {
     val palette = LocalUnhookPalette.current
     var open by remember { mutableStateOf(false) }
+
+    fun pickNoTime() {
+        onChange(null)
+        onChoiceMade(true)
+    }
+
+    val valueText = when {
+        requireChoice && !choiceMade -> "Not chosen yet"
+        time == null -> "No time"
+        else -> formatTime(time)
+    }
+    val valueColor = if (time == null) palette.muted else palette.text
+
     Column(modifier) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -72,40 +85,19 @@ fun OptionalTimeRow(
                     color = palette.muted,
                 )
                 Text(
-                    text = if (time == null) "No time" else formatTime(time),
+                    text = valueText,
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (time == null) palette.muted else palette.text,
+                    color = valueColor,
                 )
             }
             if (time != null) {
-                Box(
-                    modifier = Modifier
-                        .heightIn(min = 48.dp)
-                        .clickable(role = Role.Button, onClickLabel = "Clear time") {
-                            onChange(null)
-                        }
-                        .padding(horizontal = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "Clear",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = palette.muted,
-                    )
-                }
+                TimeRowAction("Clear") { onChange(null) }
             }
-            Box(
-                modifier = Modifier
-                    .heightIn(min = 48.dp)
-                    .clickable(role = Role.Button, onClickLabel = "Set time") { open = true }
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = if (time == null) "Add time" else "Change",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = palette.accent,
-                )
+            if (requireChoice && !choiceMade) {
+                TimeRowAction("No time") { pickNoTime() }
+            }
+            TimeRowAction(if (time == null) pickerLabel(requireChoice, choiceMade) else "Change") {
+                open = true
             }
         }
         if (error != null) {
@@ -120,16 +112,44 @@ fun OptionalTimeRow(
 
     if (open) {
         TimePickerDialog(
-            initial = roundedTime(time) ?: roundedTime(defaultTime) ?: TimeOfDay(12, 0),
+            initial = time ?: defaultTime,
             onDismiss = { open = false },
             onSet = {
                 onChange(it)
+                onChoiceMade(true)
                 open = false
             },
         )
     }
 }
 
+private fun pickerLabel(requireChoice: Boolean, choiceMade: Boolean): String = when {
+    requireChoice && !choiceMade -> "Choose"
+    requireChoice -> "Choose"
+    else -> "Add time"
+}
+
+@Composable
+private fun TimeRowAction(label: String, onClick: () -> Unit) {
+    val palette = LocalUnhookPalette.current
+    Box(
+        modifier = Modifier
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = if (label == "Clear") palette.muted else palette.accent,
+        )
+    }
+}
+
+/** Typed time entry only (no dial picker, no mode toggle). Any minute is allowed. */
+@Suppress("LongMethod")
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TimePickerDialog(
     initial: TimeOfDay,
@@ -137,8 +157,21 @@ private fun TimePickerDialog(
     onSet: (TimeOfDay) -> Unit,
 ) {
     val palette = LocalUnhookPalette.current
-    var hour by remember(initial.hour) { mutableIntStateOf(initial.hour) }
-    var minute by remember(initial.minute) { mutableIntStateOf((initial.minute / 5) * 5) }
+    val pickerState = rememberTimePickerState(
+        initialHour = initial.hour,
+        initialMinute = initial.minute,
+        is24Hour = true,
+    )
+    val colors = TimePickerDefaults.colors(
+        clockDialColor = palette.surface,
+        selectorColor = palette.accent,
+        clockDialSelectedContentColor = palette.background,
+        clockDialUnselectedContentColor = palette.text,
+        timeSelectorSelectedContainerColor = palette.accent,
+        timeSelectorUnselectedContainerColor = palette.surface,
+        timeSelectorSelectedContentColor = palette.background,
+        timeSelectorUnselectedContentColor = palette.muted,
+    )
 
     UnhookDialog(
         onDismissRequest = onDismiss,
@@ -152,30 +185,14 @@ private fun TimePickerDialog(
             )
         },
         text = {
-            Column {
-                TimeStepRow(
-                    label = "Hour",
-                    value = "%02d".format(hour),
-                    minusDescription = "Hour earlier",
-                    plusDescription = "Hour later",
-                    onMinus = { hour = (hour + 23) % 24 },
-                    onPlus = { hour = (hour + 1) % 24 },
-                )
-                Spacer(Modifier.height(8.dp))
-                TimeStepRow(
-                    label = "Minute",
-                    value = "%02d".format(minute),
-                    minusDescription = "Five minutes earlier",
-                    plusDescription = "Five minutes later",
-                    onMinus = { minute = (minute + 55) % 60 },
-                    onPlus = { minute = (minute + 5) % 60 },
-                )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                TimeInput(state = pickerState, colors = colors)
             }
         },
         confirmButton = {
             DialogAction(
                 label = "Set",
-                onClick = { onSet(TimeOfDay(hour, minute)) },
+                onClick = { onSet(TimeOfDay(pickerState.hour, pickerState.minute)) },
                 emphasised = true,
             )
         },
@@ -183,55 +200,4 @@ private fun TimePickerDialog(
             DialogAction(label = "Cancel", onClick = onDismiss)
         },
     )
-}
-
-@Suppress("LongParameterList")
-@Composable
-private fun TimeStepRow(
-    label: String,
-    value: String,
-    minusDescription: String,
-    plusDescription: String,
-    onMinus: () -> Unit,
-    onPlus: () -> Unit,
-) {
-    val palette = LocalUnhookPalette.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = palette.text,
-            modifier = Modifier.weight(1f),
-        )
-        TimeStepButton(label = "−", description = minusDescription, onClick = onMinus)
-        Text(
-            text = value,
-            style = MaterialTheme.typography.titleLarge,
-            color = palette.text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.width(44.dp),
-        )
-        TimeStepButton(label = "+", description = plusDescription, onClick = onPlus)
-    }
-}
-
-@Composable
-private fun TimeStepButton(label: String, description: String, onClick: () -> Unit) {
-    val palette = LocalUnhookPalette.current
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .semantics { contentDescription = description }
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleLarge,
-            color = palette.text,
-        )
-    }
 }
