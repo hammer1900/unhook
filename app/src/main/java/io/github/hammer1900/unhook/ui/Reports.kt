@@ -123,7 +123,7 @@ private fun TankStandingBlock(
 
 private fun standingCleanLine(tank: TankProgress): String {
     val dayWord = if (tank.days == 1) "day clean" else "days clean"
-    return if (tank.slipCount == 0) "${tank.days} $dayWord · no slips yet" else "${tank.days} $dayWord"
+    return "${tank.days} $dayWord"
 }
 
 private fun standingSlipLine(tank: TankProgress): String {

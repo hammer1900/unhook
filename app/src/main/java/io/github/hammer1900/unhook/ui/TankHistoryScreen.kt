@@ -103,11 +103,13 @@ fun TankHistoryScreen(
                     style = MaterialTheme.typography.headlineMedium,
                     color = palette.text,
                 )
-                Text(
-                    text = state.habitName,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.muted,
-                )
+                if (tank.displayName(state.tanks) != state.habitName) {
+                    Text(
+                        text = state.habitName,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.muted,
+                    )
+                }
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = "${standing.days} $dayWord",
@@ -127,16 +129,10 @@ fun TankHistoryScreen(
         if (own.isEmpty()) {
             Column(Modifier.fillMaxSize().padding(padding).padding(24.dp)) {
                 Text(
-                    text = "No slips recorded.",
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = palette.text,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
                     text = "This tank has held every day since " +
                         "${formatDateWithTime(state.setupDate, state.setupTime)}.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.muted,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = palette.text,
                 )
             }
         } else {
