@@ -1,0 +1,1 @@
+Two-step Setup with explicit choices; each tank shows its elapsed time into the current day; Chronicle is a per-tank summary — tap a tank for its history by month; About screen with export and delete-everything options.
