@@ -17,13 +17,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.hammer1900.unhook.record.ReplayResult
 import io.github.hammer1900.unhook.record.SlipRecord
+import io.github.hammer1900.unhook.record.formatHeldDuration
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 import io.github.hammer1900.unhook.vessel.formatDays
 import io.github.hammer1900.unhook.vessel.toVesselView
@@ -93,13 +90,7 @@ private fun FallContent(state: ReplayResult, slips: List<SlipRecord>) {
         if (slips.size == 1) {
             val slip = first
             Text(
-                text = buildAnnotatedString {
-                    append("Held ")
-                    withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
-                        append(slip.daysLost.toString())
-                    }
-                    append(if (slip.daysLost == 1) " day on $whenText." else " days on $whenText.")
-                },
+                text = "Held ${formatHeldDuration(slip.heldMinutes, slip.heldTimed)} on $whenText.",
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.text,
             )
@@ -111,16 +102,12 @@ private fun FallContent(state: ReplayResult, slips: List<SlipRecord>) {
             )
             Spacer(Modifier.height(6.dp))
             slips.forEachIndexed { index, slip ->
-                val line = buildAnnotatedString {
+                val line = buildString {
                     append("${index + 1}. ${slip.tankName} · ")
-                    if (slip.alreadyDark) {
+                    if (slip.alreadyDark && slip.heldMinutes == 0L) {
                         append("already empty · rank held at ${slip.rankAfter.title}")
                     } else {
-                        append("held ")
-                        withStyle(SpanStyle(textDecoration = TextDecoration.LineThrough)) {
-                            append(slip.daysLost.toString())
-                        }
-                        append(if (slip.daysLost == 1) " day · " else " days · ")
+                        append("held ${formatHeldDuration(slip.heldMinutes, slip.heldTimed)} · ")
                         append(
                             if (slip.rankBefore == slip.rankAfter) {
                                 "rank held at ${slip.rankAfter.title}"

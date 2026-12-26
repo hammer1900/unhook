@@ -1,0 +1,1 @@
+Tank History rebuilt: current hold, history summary with longest hold, and a continuous hold timeline with exact durations, rank changes and linked notes. Chronicle shows the vessel's slip history across all tanks by month. Timed slips now show hours and minutes.

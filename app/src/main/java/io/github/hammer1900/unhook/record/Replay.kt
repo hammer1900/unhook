@@ -5,8 +5,10 @@ import java.time.LocalDate
 class ReplayException(message: String) : Exception(message)
 
 /**
- * One slip, derived at its own date. [daysLost] is what the tank held when it was emptied. A slip
- * on an already-dark tank is logged with [alreadyDark] and changes nothing.
+ * One slip, derived at its own date. [daysLost] is what the tank held when it was emptied, in
+ * whole days. [heldMinutes] is the exact nominal duration of the same completed hold under the
+ * existing time semantics; [heldTimed] is true only when both its anchors carried a time.
+ * A slip on an already-dark tank is logged with [alreadyDark] and changes no rank.
  */
 data class SlipRecord(
     val vesselId: String,
@@ -25,6 +27,8 @@ data class SlipRecord(
     val reason: String? = null,
     val chainId: String? = null,
     val chainIndex: Int? = null,
+    val heldMinutes: Long = daysLost.toLong() * MINUTES_PER_DAY,
+    val heldTimed: Boolean = false,
 )
 
 /** One vessel at one date. Everything here is derived from the log; nothing is stored. */
@@ -244,6 +248,7 @@ object Replay {
         return names
     }
 
+    @Suppress("LongMethod")
     private fun chronicle(
         events: List<Event>,
         setupEvent: Event,
@@ -280,12 +285,20 @@ object Replay {
         }.toMutableMap()
         return slips.map { (event, slip) ->
             val asOf = Anchor(event.localDate, slip.time)
+            val previousAnchor = anchors.getValue(slip.tankId)
             val before = tanks.associate { tank ->
                 val anchor = anchors.getValue(tank.id)
                 tank.id to daysBetween(anchor.date, anchor.time, asOf.date, asOf.time)
             }
             val meanBefore = meanOf(tanks.map { before.getValue(it.id) })
             val daysLost = before.getValue(slip.tankId)
+            val completedMinutes = heldMinutes(
+                previousAnchor.date,
+                previousAnchor.time,
+                asOf.date,
+                asOf.time,
+            )
+            val completedTimed = previousAnchor.time != null && slip.time != null
 
             anchors[slip.tankId] = asOf
 
@@ -309,6 +322,8 @@ object Replay {
                 reason = slip.reason,
                 chainId = slip.chainId,
                 chainIndex = slip.chainIndex,
+                heldMinutes = completedMinutes,
+                heldTimed = completedTimed,
             )
         }
     }

@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package io.github.hammer1900.unhook.record
 
 import java.time.LocalDate
@@ -124,6 +126,25 @@ fun daysBetween(
         (asOfTime.minuteOfDay - anchorTime.minuteOfDay).toLong()
     val days = Math.floorDiv(nominalMinutes, MINUTES_PER_DAY.toLong())
     return days.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+}
+
+/**
+ * Exact held duration in nominal minutes, using the same endpoint rule as [daysBetween]: both
+ * ends need a time for minute precision; otherwise the span is whole calendar days only.
+ * `heldMinutes / MINUTES_PER_DAY` always equals [daysBetween] for the same anchors.
+ */
+fun heldMinutes(
+    anchor: LocalDate,
+    anchorTime: TimeOfDay?,
+    asOf: LocalDate,
+    asOfTime: TimeOfDay?,
+): Long {
+    if (anchorTime == null || asOfTime == null) {
+        return daysBetween(anchor, asOf).toLong() * MINUTES_PER_DAY
+    }
+    val nominalMinutes = ChronoUnit.DAYS.between(anchor, asOf) * MINUTES_PER_DAY +
+        (asOfTime.minuteOfDay - anchorTime.minuteOfDay).toLong()
+    return nominalMinutes.coerceAtLeast(0L)
 }
 
 /**

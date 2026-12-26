@@ -31,10 +31,10 @@ fun ReplayResult.currentProgress(): CurrentProgress {
     val totalLost = slips.sumOf { it.daysLost }
     return CurrentProgress(
         tanks = tanks.map { tank ->
+            // Slips arrive in replay order (localDate, seq, id). The last one on this tank is
+            // the same SlipRecord that Replay.chronicle used to set the current anchor.
             val own = slips.filter { it.tankId == tank.id }
-            val last = own.maxByOrNull {
-                it.date.toEpochDay() * MINUTES_PER_DAY + (it.time?.minuteOfDay ?: -1)
-            }
+            val last = own.lastOrNull()
             TankProgress(
                 id = tank.id,
                 name = tank.displayName(tanks),

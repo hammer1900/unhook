@@ -65,7 +65,8 @@ fun HowItWorksDialog(onDismiss: () -> Unit) {
                     "A slip empties one tank. The rank is the average of the tank days, so the " +
                         "rank can fall; in split the other tanks keep their days; in together the " +
                         "only tank empties and the rank is prisoner. The Fall screen shows the " +
-                        "before and after means and the lost days; the Chronicle keeps it.",
+                        "before and after means and the days held before the slip; the " +
+                        "Chronicle keeps it.",
                 )
                 Question(
                     "Time of day.",
@@ -102,13 +103,15 @@ fun HowItWorksDialog(onDismiss: () -> Unit) {
                 )
                 Question(
                     "Chronicle.",
-                    "The Chronicle is the per-vessel summary. Each tank on its own: days " +
-                        "clean now, slips on that tank, and its last slip. Tap a tank — " +
-                        "on Home under the vessel, or in the Chronicle — to open its " +
-                        "history: its slips grouped by month, newest first, with date, " +
-                        "days held before each slip, and rank before and after. A linked " +
-                        "slip appears in each tank's history, marked with the tanks it " +
-                        "linked with. Linked slips stay " +
+                    "The Chronicle is the vessel record: each tank's current standing, then " +
+                        "the vessel's slip history across all tanks, newest first. Tap a " +
+                        "tank — on Home under the vessel, or in the Chronicle — to open " +
+                        "its Tank History: the current hold, the history summary with " +
+                        "its longest hold, and a continuous timeline of every completed " +
+                        "hold back to the start. Each completed hold shows how long it " +
+                        "held, when its slip was recorded, rank before and after, and " +
+                        "the reason when present. A linked slip appears in each tank's " +
+                        "history, marked with the tanks it linked with. Linked slips stay " +
                         "one row per slip in one occasion. A rename changes the name here too. " +
                         "A late slip recomputes it; an undone slip disappears.",
                 )

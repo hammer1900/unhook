@@ -41,6 +41,7 @@ import io.github.hammer1900.unhook.record.TimeOfDay
 import io.github.hammer1900.unhook.record.isFutureTime
 import io.github.hammer1900.unhook.record.isReasonWithinLimit
 import io.github.hammer1900.unhook.record.normalizedReasonOrNull
+import io.github.hammer1900.unhook.record.formatHeldDuration
 import io.github.hammer1900.unhook.ui.theme.LocalUnhookPalette
 import io.github.hammer1900.unhook.vessel.formatDays
 import java.time.LocalDate
@@ -190,18 +191,19 @@ private fun ConfirmSlipDialog(
             ) {
                 if (previews.size == 1) {
                     val preview = previews.single()
+                    val empty = preview.alreadyDark && preview.heldMinutes == 0L
                     Text(
-                        text = if (preview.alreadyDark) {
+                        text = if (empty) {
                             "${preview.tankName} is already empty on $whenText. " +
                                 "The slip is written and nothing changes."
                         } else {
-                            "This empties ${preview.tankName}. It held ${preview.daysLost} " +
-                                "${if (preview.daysLost == 1) "day" else "days"} on $whenText."
+                            "This empties ${preview.tankName}. It held " +
+                                "${formatHeldDuration(preview.heldMinutes, preview.heldTimed)} on $whenText."
                         },
                         style = MaterialTheme.typography.bodyLarge,
                         color = palette.text,
                     )
-                    if (!preview.alreadyDark) {
+                    if (!empty) {
                         Spacer(Modifier.height(6.dp))
                         Text(
                             text = if (preview.rankBefore == preview.rankAfter) {
@@ -221,14 +223,13 @@ private fun ConfirmSlipDialog(
                     )
                     Spacer(Modifier.height(8.dp))
                     previews.forEachIndexed { index, preview ->
-                        val days = "${preview.daysLost} " +
-                            if (preview.daysLost == 1) "day" else "days"
-                        val step = if (preview.alreadyDark) {
+                        val duration = formatHeldDuration(preview.heldMinutes, preview.heldTimed)
+                        val step = if (preview.alreadyDark && preview.heldMinutes == 0L) {
                             "already empty · rank held at ${preview.rankAfter.title}"
                         } else if (preview.rankBefore == preview.rankAfter) {
-                            "$days · rank holds at ${preview.rankAfter.title}"
+                            "held $duration · rank holds at ${preview.rankAfter.title}"
                         } else {
-                            "$days · ${preview.rankBefore.title} → ${preview.rankAfter.title}"
+                            "held $duration · ${preview.rankBefore.title} → ${preview.rankAfter.title}"
                         }
                         Text(
                             text = "${index + 1}. ${preview.tankName} · $step",

@@ -161,7 +161,8 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
                     ?.sortedBy { it.chainIndex ?: 0 }
                 overlay = when {
                     state == null || slips.isNullOrEmpty() -> Overlay.None
-                    slips.all { it.alreadyDark } -> Overlay.AlreadyDark(state, slips)
+                    slips.all { it.alreadyDark && it.heldMinutes == 0L } ->
+                        Overlay.AlreadyDark(state, slips)
                     else -> Overlay.Fall(state, slips)
                 }
             } catch (e: Exception) {

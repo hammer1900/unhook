@@ -96,6 +96,8 @@ class SlipPreviewTest {
         assertEquals(actual.meanBefore, p.meanBefore, 0.0)
         assertEquals(actual.meanAfter, p.meanAfter, 0.0)
         assertEquals(actual.alreadyDark, p.alreadyDark)
+        assertEquals(actual.heldMinutes, p.heldMinutes)
+        assertEquals(actual.heldTimed, p.heldTimed)
     }
 
     @Test
@@ -112,19 +114,19 @@ class SlipPreviewTest {
     @Test
     fun `timed preview uses elapsed spans only when both ends have a time`() {
         val timedSetup = listOf(setup(time = TimeOfDay(15, 0)))
-        assertEquals(
-            1,
-            preview(timedSetup, listOf(0), day(1), TimeOfDay(15, 0)).single().daysLost,
-        )
-        assertEquals(
-            0,
-            preview(timedSetup, listOf(0), day(1), TimeOfDay(14, 59)).single().daysLost,
-        )
+        val onTime = preview(timedSetup, listOf(0), day(1), TimeOfDay(15, 0)).single()
+        assertEquals(1, onTime.daysLost)
+        assertEquals(MINUTES_PER_DAY.toLong(), onTime.heldMinutes)
+        assertTrue(onTime.heldTimed)
+        val early = preview(timedSetup, listOf(0), day(1), TimeOfDay(14, 59)).single()
+        assertEquals(0, early.daysLost)
+        assertEquals((MINUTES_PER_DAY - 1).toLong(), early.heldMinutes)
+        assertTrue(early.heldTimed)
         // Day-only setup falls back to calendar days even when the slip has a time.
-        assertEquals(
-            1,
-            preview(listOf(setup()), listOf(0), day(1), TimeOfDay(0, 5)).single().daysLost,
-        )
+        val dayOnly = preview(listOf(setup()), listOf(0), day(1), TimeOfDay(0, 5)).single()
+        assertEquals(1, dayOnly.daysLost)
+        assertEquals(MINUTES_PER_DAY.toLong(), dayOnly.heldMinutes)
+        assertFalse(dayOnly.heldTimed)
     }
 
     @Test
@@ -135,6 +137,8 @@ class SlipPreviewTest {
         assertEquals(0, p.daysLost)
         assertTrue(p.alreadyDark)
         assertEquals(Rank.PRISONER, p.rankBefore)
+        assertTrue(p.heldTimed)
+        assertEquals(20L, p.heldMinutes)
     }
 
     @Test
