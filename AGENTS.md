@@ -17,12 +17,13 @@ before saying there is no device.
   `unhook`. All three are fixed for the release.
 - Repo: <https://github.com/hammer1900/unhook> · GPL-3.0-or-later ·
   minSdk 26, compile/target SDK 36.
-- Version `0.1.0` (versionCode 1), `0.2.1` (versionCode 3) and `0.3.0`
-  (versionCode 4) are tagged; GitHub releases live. The v0.2.0 tag exists but
-  its draft release was withdrawn before publication; 0.3.0 is the shipped
-  build (released 2026-12-19). The Orion listing tracks the latest GitHub
-  release (`releaseKeyword: apk`) and is already on 0.3.0; no store action was
-  needed. Store submissions/edits still require an explicit ask.
+- Version `0.1.0` (versionCode 1), `0.2.1` (versionCode 3), `0.3.0`
+  (versionCode 4), `0.4.0` (versionCode 5) and `0.4.1` (versionCode 6) are
+  tagged; GitHub releases live. The v0.2.0 tag exists but its draft release
+  was withdrawn before publication; 0.4.1 is the shipped build (released
+  2026-12-26; 0.4.0 was released 2026-12-25). The Orion listing tracks the
+  latest GitHub release (`releaseKeyword: apk`); no store action was needed.
+  Store submissions/edits still require an explicit ask.
 
 ## Status
 
@@ -32,7 +33,10 @@ a filled action, the 56dp clock-arm seal and the drawn-down three-tank launcher.
 The Haiku shelf layout remains; the green palette, the paper-page refinement and
 the ink/lamplight palette were rejected. 0.2.1 added per-vessel delete, the
 existing-progress start date, habit/tank rename, the Chronicle row on the Home
-shelf and average days held.
+shelf and average days held. 0.4.0 (2026-12-25) added 2-step Setup, the elapsed
+day clock, per-tank Chronicle and tank history, and About; 0.4.1 (2026-12-26)
+rebuilt Tank History as a hold timeline, added the Chronicle vessel-history
+ledger and exact timed hold durations. See [`docs/state.md`](docs/state.md).
 
 **0.3.0 working draft (schema v3, 2026-12-17/18)** implements optional time of
 day, linked slips (ADR 0016), an optional slip reason — never required, empty

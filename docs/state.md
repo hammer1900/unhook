@@ -1,7 +1,7 @@
 # unhook — state
 
-Last verified 2026-12-25 (working tree on top of released 0.3.0; uncommitted,
-not tagged or released; green gate + TECNO KJ6 phone pass done — see Status).
+Last verified 2026-12-26 (`0.4.1` released as `v0.4.1`; `0.4.0` released
+2026-12-25; green gate and Tier 2 release verification on both APIs — see Status).
 This is the public resumption point; private details stay out of this repository.
 
 ## What it is
@@ -45,8 +45,32 @@ work (graphite/daylight, 90-day glass, clock-arm seal, per-vessel delete,
 existing-progress start date, habit/tank rename and 0.2.1's record) is
 unchanged. About/export-crisis/feedback and the opt-in app lock remain 0.4.0.
 
-**Working tree, 2026-12-25 (uncommitted on top of `8a6eb92`; nothing tagged,
-pushed or released — owner instruction).** One unreleased candidate containing:
+**0.4.0 was released 2026-12-25 as `v0.4.0`** (GitHub release,
+`unhook-v0.4.0-release.apk`, SHA-256 `8f0606c4…402c`) with 2-step Setup,
+elapsed day clock, per-tank Chronicle, tank history by month and About.
+
+**0.4.1 is released 2026-12-26 as `v0.4.1`** (GitHub release,
+`unhook-v0.4.1-release.apk`, SHA-256 `73901159…54b5`), signed 2026-12-26.
+Tier 2 verification ran on the signed release: `./gradlew check
+assembleRelease` green (211 JVM + 7 buildSrc tests); certificate, permissions
+and `allowBackup=false` verified; install-over 0.4.0 with a seeded v3 log on
+API 26 + API 36 emulators kept the vessel and left the file SHA-256 unchanged;
+clean-install split (2-tank) and together (1-tank) core flows, slip →
+Are you sure? → receipt, Home, Chronicle, Rename and force-stop/relaunch
+passed on both; 320dp/200% Chronicle and tank history wrapped without clipping
+on both. Physical phone smoke is not required by Tier 2 (not rerun on the
+release artifact); TalkBack is not a gate (owner decision 2026-12-19). 0.4.1
+adds the rebuilt Tank History (current hold card, history summary with longest
+hold, continuous hold timeline newest first, exact timed durations, linked
+notes, reasons and a rank-outcome line under the slip details) and the
+vessel-history ledger in Chronicle (by month, tappable tank rows); slip
+confirmation/receipt and Chronicle now show exact timed durations, and
+`currentProgress` follows replay order for same-day slips. Store
+`04-chronicle.png` was recaptured on API 36. Release record:
+[`docs/releases/v0.4.1.md`](releases/v0.4.1.md).
+
+**0.4.0 candidate, 2026-12-25 (released as `v0.4.0`; superseded by 0.4.1).**
+One candidate containing:
 2-step Setup with explicit choices (date/time must be chosen, Split tank names
 required, saveable draft, Material 3 time picker, no 5-minute quantization);
 slip-reason UX fix at the unchanged 120-code-point
@@ -62,11 +86,8 @@ manifest gate). Verified on the TECNO KJ6 with a generated demo log (real log
 restored byte-for-byte each time, SHA-256 verified; Daltonizer shortcut and
 screen timeout restored every session; screenshots in `design/local/
 phone-session/`). The phone currently has this debug build installed over the
-real log. Still owed before any release: ADR 0018 + app lock (own release),
-crisis locale + verified sources (section absent until chosen), Tier 2
-verification on the release artifact (emulator core flow/keyboard, 320dp/200%
-canaries, install-over 0.3.0), then version bump → signed build → release
-record → tag → publish, only on explicit owner go. Detail: "Grill round
+real log. Released as `v0.4.0` on 2026-12-25; the held items (app lock behind
+ADR 0018, crisis locale + verified sources) stay for a later release. Detail: "Grill round
 decisions" and "Phone-feedback rebuild" under Decisions/Built below; design
 artifacts under `design/local/next/` (local-only) and FigCraft docs
 `unhook-setup-flow`, `unhook-day-count`, `unhook-chronicle-graph` (superseded),
@@ -479,7 +500,21 @@ means.
 
 ## Built
 
-- **Next update build, 2026-12-25 (not released; no tag).** Implements the
+- **0.4.1, 2026-12-26 (released as `v0.4.1`).** Tank History rebuilt into the
+  current-hold card, history summary (held previously, completed holds, slips
+  recorded, longest hold) and continuous hold timeline newest first; exact
+  timed hold durations (`heldMinutes`/`heldTimed`, hours and minutes) flow
+  through slip confirmation, receipt, Chronicle and Tank History; linked slips
+  show their tanks, reasons stay optional, and `currentProgress` takes the
+  last slip in replay order. Chronicle adds the vessel-history ledger by month
+  with tappable tank rows. Design decision (owner, 2026-12-26): the rank
+  transition left the right-hand capsule beside the hold duration and sits as a
+  left-aligned `Rank before → after` line in the slip details — the capsule
+  broke the timeline's single reading column and clipped at 200% font. Only the
+  destination rank carries state colour (steel, gold from banneret, iron at the
+  floor); the Raleway arrow is lifted 0.09em to the x-height centre. Verified
+  Tier 2 (see Status); `04-chronicle.png` and its fastlane copy recaptured.
+- **Next update build, 2026-12-25 (released as `v0.4.0`; see Status).** Implements the
   grill-round decisions above: 2-step Setup (Step 1 name+mode writes nothing;
   Step 2 date/time/tanks before Begin, immutability footer, Together cliff
   reminder, fully saveable draft, submit-time revalidation, IME Next/Done
