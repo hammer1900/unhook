@@ -977,9 +977,16 @@ Support”, `#unhook` channel; owner re-supplied the code the same day.)
 - Achievement badges, daily check-ins, advice, coaching, medical claims.
 - Google Play.
 
-## Store channels — Zapstore (2026-12-26)
+## Store channels — Zapstore (live 2026-12-27)
 
-Zapstore: not submitted yet. Follow `../zapstore.md` when the owner asks.
-License GPL-3.0-or-later; fastlane text and `docs/images/` icon/screenshots are
-ready for explicit `zapstore.yaml` entries. Keystore files, `.env` and passwords
-stay private (`chmod 600`, gitignored, never commit or print).
+Zapstore: live since 2026-12-27 as `io.github.hammer1900.unhook`, 0.4.1
+(versionCode 6), claimed under publisher
+`npub1730u8pqhhdmyd6eu5nvmu38ukepqkvag86gcnwepce72fx3dyqaqjpm7d0`; proof
+expires 2028-12-26; update mode "Let Zapstore publish them for you"
+(indexer-managed). `zapstore.yaml` (GPL-3.0-or-later, fastlane text,
+`docs/images/` icon and screenshots) and the `.env` ignore were committed and
+pushed to `main` on 2026-12-27 (`d5419a0`); `zsp check` reports `listed: true`,
+`authorized: true`, `published_version_code: 6`. Keystore files, `.env` and
+passwords stay private (`chmod 600`, gitignored, never commit or print).
+Playbook: `../zapstore.md`. Do not re-run the wizard; new GitHub releases reach
+Zapstore automatically.

@@ -169,7 +169,7 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
 
 ## Store channels
 
-- **GitHub releases:** live, 0.3.0 (0.2.1 and 0.1.0 kept).
+- **GitHub releases:** live, 0.4.1 (0.4.0, 0.3.0, 0.2.1 and 0.1.0 kept).
 - **Orion:** submitted 2026-12-08 from the Orion Store app as #4266; approved
   and closed the same day (label `approved`) and live in the catalogue. The
   earlier hand-filed #4226 is closed as superseded.
@@ -186,10 +186,16 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
 - **F-Droid:** the fastlane title, descriptions, icon, changelog and phone
   screenshots are prepared. Application after the repository has a public
   history; do not promise a date.
-- **Zapstore:** not submitted yet; follow `../zapstore.md` when the owner asks.
-  License GPL-3.0-or-later; fastlane text and `docs/images/` icon/screenshots
-  are ready for explicit `zapstore.yaml` entries. Keystore files, `.env` and
-  passwords stay private (`chmod 600`, gitignored, never commit or print).
+- **Zapstore:** live since 2026-12-27 as `io.github.hammer1900.unhook`, 0.4.1
+  (versionCode 6), claimed under publisher
+  `npub1730u8pqhhdmyd6eu5nvmu38ukepqkvag86gcnwepce72fx3dyqaqjpm7d0`; proof
+  expires 2028-12-26; update mode "Let Zapstore publish them for you"
+  (indexer-managed). `zapstore.yaml` (GPL-3.0-or-later, fastlane text,
+  `docs/images/` icon and screenshots) and the `.env` ignore were committed and
+  pushed to `main` on 2026-12-27 (`d5419a0`); `zsp check` reports listed and
+  authorized. Do not re-run the wizard; new GitHub releases reach Zapstore
+  automatically. Keystore files, `.env` and passwords stay private
+  (`chmod 600`, gitignored, never commit or print). Playbook: `../zapstore.md`.
 - **Google Play:** not planned.
 
 ## Code map
