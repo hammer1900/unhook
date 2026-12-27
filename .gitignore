@@ -35,3 +35,6 @@ design/mocks/
 
 # Hallmark lint output
 docs/.hallmark/
+
+# Local secrets
+.env

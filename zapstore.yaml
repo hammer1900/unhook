@@ -1,0 +1,30 @@
+repository: https://github.com/hammer1900/unhook
+match: '\.apk$'
+
+name: unhook
+summary: The quiet record of the days you stay away.
+description: |
+  One vessel for each thing you are staying away from. Split gives it 2–10 tanks, one for each app, drink or source; Together gives it one tank for the whole thing. A slip empties one tank. In split the others keep their days; in together the only tank empties and the rank is prisoner.
+
+  **Ranks and the 90-day glass**
+  The rank is the average of the tank days: prisoner 0, peasant 3, freeman 7, soldier 12, squire 20, knight 30, banneret 45, champion 90. The glass fills to 90 days; the day count continues above 90. The seal's arms show the rank; its light shows where the average sits inside the rank.
+
+  **The slip and the record**
+  A slip can carry an optional time and a short reason. Several tanks can slip together as linked slips sharing one date, time and reason. The Chronicle keeps every slip, the days lost, the reason when given and the rank before and after. Export record saves a raw copy of the log; it is not a backup and there is no import.
+
+  **Private by default**
+  Everything stays on the device: no account, no network, no ads, no analytics. The app is a record; it does not treat, cure or prescribe.
+license: GPL-3.0-or-later
+website: https://hammer1900.github.io/unhook/
+tags: [habits, privacy, offline]
+
+icon: ./docs/images/icon.png
+images:
+  - ./docs/images/01-vessel.png
+  - ./docs/images/02-slip.png
+  - ./docs/images/03-ninety-days.png
+  - ./docs/images/04-chronicle.png
+  - ./docs/images/05-setup-top.png
+  - ./docs/images/06-setup-bottom.png
+  - ./docs/images/07-linked-slips.png
+metadata_sources: [fastlane, github]
