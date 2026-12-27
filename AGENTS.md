@@ -186,6 +186,10 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
 - **F-Droid:** the fastlane title, descriptions, icon, changelog and phone
   screenshots are prepared. Application after the repository has a public
   history; do not promise a date.
+- **Zapstore:** not submitted yet; follow `../zapstore.md` when the owner asks.
+  License GPL-3.0-or-later; fastlane text and `docs/images/` icon/screenshots
+  are ready for explicit `zapstore.yaml` entries. Keystore files, `.env` and
+  passwords stay private (`chmod 600`, gitignored, never commit or print).
 - **Google Play:** not planned.
 
 ## Code map
@@ -395,3 +399,17 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
 - No real personal data in screenshots, fixtures, or tests.
 - No private-case naming in the public repository.
 - Do not generate or export a release key without asking.
+
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live in GitHub Issues on this repo. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Canonical labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root and `docs/adr/`. See `docs/agents/domain.md`.

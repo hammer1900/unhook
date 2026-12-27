@@ -976,3 +976,10 @@ Support”, `#unhook` channel; owner re-supplied the code the same day.)
 - Accounts, cloud sync, analytics, ads, notifications, widgets.
 - Achievement badges, daily check-ins, advice, coaching, medical claims.
 - Google Play.
+
+## Store channels — Zapstore (2026-12-26)
+
+Zapstore: not submitted yet. Follow `../zapstore.md` when the owner asks.
+License GPL-3.0-or-later; fastlane text and `docs/images/` icon/screenshots are
+ready for explicit `zapstore.yaml` entries. Keystore files, `.env` and passwords
+stay private (`chmod 600`, gitignored, never commit or print).
