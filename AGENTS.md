@@ -196,6 +196,13 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
   authorized. Do not re-run the wizard; new GitHub releases reach Zapstore
   automatically. Keystore files, `.env` and passwords stay private
   (`chmod 600`, gitignored, never commit or print). Playbook: `../zapstore.md`.
+- **Open Source Play Store:** live since 2026-12-27,
+  `https://www.opensourceplaystore.com/app/unhook/`; manifest
+  `data/apps/unhook.json` added to `ForPublicOrg/opensourceplaystore` in PR #42
+  (auto-merged 2026-12-27), stable (no `status: "testing"`, no testing badge,
+  not in `/testing/`). New GitHub releases are picked up by the site's sync;
+  listing edits need a PR (maintainer review) and an explicit owner ask.
+  Playbook: `../opensourceplaystore.md`.
 - **Google Play:** not planned.
 
 ## Code map

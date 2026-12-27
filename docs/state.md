@@ -990,3 +990,13 @@ pushed to `main` on 2026-12-27 (`d5419a0`); `zsp check` reports `listed: true`,
 passwords stay private (`chmod 600`, gitignored, never commit or print).
 Playbook: `../zapstore.md`. Do not re-run the wizard; new GitHub releases reach
 Zapstore automatically.
+
+## Store channels — Open Source Play Store (live 2026-12-27)
+
+Open Source Play Store: live since 2026-12-27 at
+<https://www.opensourceplaystore.com/app/unhook/>. Manifest
+`data/apps/unhook.json` was added to `ForPublicOrg/opensourceplaystore` in PR
+#42 (auto-merged 2026-12-27), with no `status: "testing"` field, so the listing
+is stable with no "In testing" badge and is not in `/testing/`. New GitHub
+releases are picked up by the site's sync; listing edits need a PR (maintainer
+review) and an explicit owner ask. Playbook: `../opensourceplaystore.md`.
