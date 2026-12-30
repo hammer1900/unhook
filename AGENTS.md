@@ -66,7 +66,9 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
   Qwen (domain/UX/scope). Prompts are
   dropped in chat, self-contained (they have no repo access: same context
   block, per-agent job card); the user couriers prompts and pastes answers
-  back. Run only when the user explicitly asks.
+  back. Every grill prompt must end with: "Answer in English only — no
+  Chinese characters anywhere in the reply; DeepSeek and Qwen default to
+  Chinese unprompted." Run only when the user explicitly asks.
 - The local skill's moves live in the prompt template, not in agents: ask the
   whole frontier in one round, recommendations in ❓/➡️ form worded so "yes"
   accepts, facts verified locally against the repo (never taken from the web
