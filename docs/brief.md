@@ -76,8 +76,8 @@ a vessel of light and a title you can lose.
 - The bottom title is “prisoner”, deliberately. The floor copy is neutral: the
   tank was already dark, or nothing is left to lose. It is a mirror, not an
   insult.
-- A crisis-resources link is available in About. It opens the browser; the app
-  itself has no network.
+- Crisis resources were dropped (owner decision 2026-12-28): no crisis link or
+  section is planned in About. The app itself has no network.
 - The ladder names are provisional and their tone must be reviewed with the final
   audience before release.
 
@@ -96,7 +96,7 @@ a vessel of light and a title you can lose.
    days and the dates. The honest record, not a scoreboard.
 5. **About / settings** — export (a file, not a backup: there is no import in
    v1), delete everything (typed confirmation; it must work even when the log is
-   read-only), crisis resources, privacy, licence, version.
+   read-only), privacy, licence, version. (Crisis resources dropped 2026-12-28.)
 
 ## Non-goals for v1
 
@@ -159,5 +159,4 @@ Kotlin, Jetpack Compose, JDK 17, compile/target SDK 36, minSdk 26. Package
 - Final rank names, the top rungs and the tone review.
 - The exact fall and floor copy.
 - Import, encryption, app lock.
-- The crisis-resource link and its locale.
 - Whether the top rungs are retuned so one empty stays one rank there too.

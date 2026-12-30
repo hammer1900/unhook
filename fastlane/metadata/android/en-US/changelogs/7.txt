@@ -1,0 +1,1 @@
+Choosing "No time" in Setup now starts a vessel when you tap Begin, so its elapsed clock begins at 00:00 and its first day lands 24 hours later instead of at midnight.

@@ -7,12 +7,11 @@ rename.
 
 ## What this release is
 
-1. **About.** One page: export, delete everything, crisis resources, privacy,
-   licence, version.
+1. **About.** One page: export, delete everything, privacy, licence, version.
 2. **Export.** The log file, byte for byte, to a file the user picks.
 3. **Delete everything.** The existing `deleteAll()`, behind a typed confirmation.
-4. **Crisis resources.** A static, neutral directory. Ships only once the locale
-   is chosen; until then the section is absent, not half-written.
+4. **Crisis resources — dropped 2026-12-28 (owner).** Never built; no section
+   or link ships, and the locale/source gate is cancelled.
 5. **Feedback.** An empty mail draft to the author.
 6. **Discord.** A link to the app's Discord server, invite
    `https://discord.gg/7UaEZS7xWD` (verified live, never-expires, 2026-12-25).
@@ -84,7 +83,10 @@ Two scopes, two confirmations:
 
 After either, the empty state, not a blank Home.
 
-## 4. Crisis resources
+## 4. Crisis resources — dropped 2026-12-28 (owner)
+
+Dropped: not planned, not built; no crisis section, link or locale work. The
+text below is kept as history only.
 
 A static list: names, numbers, hours, and one line saying the services are
 external and unaffiliated. Opened with `ACTION_VIEW` on `https:` or `tel:`; no

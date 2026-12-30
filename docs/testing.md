@@ -9,7 +9,8 @@ Implemented: the record/rank/storage/vessel tests below, the v1→v2 migration,
 the v2→v3 migration, time/reason/linked-slip codec and replay, linked preview
 and Chronicle grouping, atomic chain batch, the read-only/corrupt export/delete
 escape path, the manifest gate and the preview set. Not done: full About
-(crisis/feedback/privacy/licence/version), the app lock, and the physical-phone
+(feedback/privacy/licence/version; crisis resources dropped 2026-12-28), the
+app lock, and the physical-phone
 checks listed as baseline debt in `docs/state.md`. 0.3.0 is a working draft,
 not released; the release is held until the owner tests on the phone. QA and
 release assurance follow the tiered policy and release order in

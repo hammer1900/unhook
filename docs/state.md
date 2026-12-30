@@ -1,7 +1,7 @@
 # unhook — state
 
-Last verified 2026-12-26 (`0.4.1` released as `v0.4.1`; `0.4.0` released
-2026-12-25; green gate and Tier 2 release verification on both APIs — see Status).
+Last verified 2026-12-30 (`0.4.2` released as `v0.4.2`; `0.4.1` released as
+`v0.4.1`; tiered release verification ran on API 26 and 36 — see Status).
 This is the public resumption point; private details stay out of this repository.
 
 ## What it is
@@ -43,7 +43,8 @@ IME-safe dialog shell, and the UI fixes listed under Built. Schema v3; v1/v2 kno
 next save; a v4 line freezes the whole file read-only. The previous identity
 work (graphite/daylight, 90-day glass, clock-arm seal, per-vessel delete,
 existing-progress start date, habit/tank rename and 0.2.1's record) is
-unchanged. About/export-crisis/feedback and the opt-in app lock remain 0.4.0.
+unchanged. About/export-crisis/feedback and the opt-in app lock remain 0.4.0
+(crisis resources was later dropped by owner decision 2026-12-28).
 
 **0.4.0 was released 2026-12-25 as `v0.4.0`** (GitHub release,
 `unhook-v0.4.0-release.apk`, SHA-256 `8f0606c4…402c`) with 2-step Setup,
@@ -69,6 +70,20 @@ confirmation/receipt and Chronicle now show exact timed durations, and
 `04-chronicle.png` was recaptured on API 36. Release record:
 [`docs/releases/v0.4.1.md`](releases/v0.4.1.md).
 
+**0.4.2 is released 2026-12-30 as `v0.4.2`** (GitHub release,
+`unhook-v0.4.2-release.apk`, SHA-256 `001f12c3…3112`), signed 2026-12-30.
+Tier 2 verification ran on the signed release: `./gradlew check
+assembleRelease` green; certificate matches 0.4.1, permissions unchanged and
+`allowBackup=false`; install-over 0.4.1 with seeded v3 data on API 26 + 36 kept
+the file intact; clean-install core flow (Setup choosing "No time" stores the
+Begin-tap time, Home mounted at elapsed 00:00, slip → Are you sure? → Already
+dark receipt, Chronicle, force-stop/relaunch) passed on both; Home elapsed
+labels checked at 320dp/200% on both. 0.4.2 changes Setup's "No time" choice to
+stamp the moment Begin is tapped into `setup.time`, so new vessels start at
+00:00 and tick to day 1 after 24 hours; legacy untimed vessels and no-time slips
+keep the calendar-day fallback. Release record:
+[`docs/releases/v0.4.2.md`](releases/v0.4.2.md).
+
 **0.4.0 candidate, 2026-12-25 (released as `v0.4.0`; superseded by 0.4.1).**
 One candidate containing:
 2-step Setup with explicit choices (date/time must be chosen, Split tank names
@@ -87,7 +102,8 @@ restored byte-for-byte each time, SHA-256 verified; Daltonizer shortcut and
 screen timeout restored every session; screenshots in `design/local/
 phone-session/`). The phone currently has this debug build installed over the
 real log. Released as `v0.4.0` on 2026-12-25; the held items (app lock behind
-ADR 0018, crisis locale + verified sources) stay for a later release. Detail: "Grill round
+ADR 0018) stay for a later release; crisis resources were dropped by owner
+decision 2026-12-28 (never built, no section or link). Detail: "Grill round
 decisions" and "Phone-feedback rebuild" under Decisions/Built below; design
 artifacts under `design/local/next/` (local-only) and FigCraft docs
 `unhook-setup-flow`, `unhook-day-count`, `unhook-chronicle-graph` (superseded),
@@ -326,7 +342,11 @@ means.
   when either end is untimed, whole calendar days apply. No zone or DST is
   stored or read; 23:50→00:10 is 0 days. Existing vessels keep day-only anchors;
   v1/v2 events are never backfilled. The UI passes date + current time; the core
-  never reads a clock.
+  never reads a clock. Owner decision 2026-12-30: choosing “No time” in Setup
+  stamps the moment Begin is tapped (`setup.time` is always present on new
+  vessels) so the tank starts at 00:00 and day 1 lands 24h later; existing
+  untimed vessels and slips with no time keep the day-only calendar fallback.
+  No schema change.
 - **A slip reason is optional and never blocks recording.** Empty or
   whitespace-only input records as no reason and omits the `reason` field
   (never `""`). A present reason is trimmed, whitespace collapsed to single
@@ -349,7 +369,8 @@ means.
   Export record in the normal app; read-only and corrupt notices keep Export
   record and Delete everything (raw bytes via system document picker; includes
   reasons; not a backup, no import; typed `DELETE` no-load empty write). Full
-  About/crisis/feedback/app lock stay 0.4.0. Owner decision 2026-12-18:
+  About/crisis/feedback/app lock stay 0.4.0 (crisis resources dropped by owner
+  decision 2026-12-28, never built). Owner decision 2026-12-18:
   downgrading after a v3 write is out of scope; no warning or manual downgrade
   check is required.
 - **Grill round decisions, 2026-12-25 (owner; local mock agents + web Claude
@@ -421,8 +442,9 @@ means.
     `resolveActivity`, no `<queries>`, no `INTERNET`. Feedback address was
     supplied 2026-12-25 and is rendered nowhere in the UI — mailto intent
     only (owner condition, overriding the brief's selectable-address failure
-    fallback). Still gated before ship: crisis locale + verified sources.
-    (Discord invite `7UaEZS7xWD` was verified live and never-expires on
+    fallback). Still gated before ship: crisis locale + verified sources —
+    **superseded 2026-12-28: crisis resources dropped by owner; no section,
+    link, locale or sources.** (Discord invite `7UaEZS7xWD` was verified live and never-expires on
     2026-12-25; the brief's "still to be supplied" remains drift to correct
     in `brief-0.4.0.md`.) Mock: `design/local/next/about-applock/brief.md`.
   - **App lock = KeyguardManager confirm-credential, opt-in, own ADR and own
@@ -555,9 +577,10 @@ means.
   external-link and export carve-outs; GPL + runtime version in the footer.
   The Feedback row is present (address supplied 2026-12-25): it exists only
   as the `mailto:` intent target and is rendered nowhere in the UI, failure
-  notices included. Deliberately absent until their gates clear: the Crisis
-  resources section (no locale chosen), and the App lock row/section (lock is
-  a separate later release behind ADR 0018; the row appears with it).
+  notices included. Deliberately absent: the Crisis resources section (dropped
+  by owner 2026-12-28: never built, no section or link), and the App lock
+  row/section (lock is a separate later release behind ADR 0018; the row
+  appears with it).
   `./gradlew check assembleDebug` green again (lint's KTX `toUri` applied; no
   direct dependency added). No commit, tag or release was made.
 - **Phone-feedback rebuild, 2026-12-25 (later the same day; owner tested on
@@ -804,11 +827,24 @@ means.
 
 ## Not started / held
 
+- **Emblem redesign — orbit (decided 2026-12-28; not built).** Owner picked the
+  orbit concept from a generated variation sheet: 8 distinct rank emblems
+  (prisoner→champion) with the same outer ring radius; iron at
+  prisoner/peasant, steel-blue through knight, gold only at banneret/champion.
+  Within-rank fill is an outer-ring **clockwise arc** starting at 12 o'clock
+  (0–100%), not the center glass wedge; the dark glass center stays rank
+  insignia. No persistent "fallen" state: a slip replays to the new rank plus
+  its fill; the hairline crack stays prisoner-only (a transient fall-receipt
+  visual is optional). Peasant needs a clearer step from prisoner and champion
+  ornament count is capped for 48dp Canvas legibility. Tanks/vials were liked
+  but are a separate decision: vial shape vs the current squared-shoulder
+  cell/nub/no-cap DNA. Prompt:
+  `design/local/orbit-arc-followup-prompt.md`.
 - **Full About / settings (0.4.0) — built 2026-12-25, not released.**
   Home `About` affordance, vessel-scoped switcher, Export record in About
   (and still on the notices), Discord/GitHub rows, privacy, licence, version.
-  Still absent behind their gates: Crisis resources (only once the locale is
-  picked) and the App lock row (separate release behind ADR 0018). The
+  Still absent: Crisis resources (dropped by owner 2026-12-28) and the App
+  lock row (separate release behind ADR 0018). The
   Feedback row is present with the address supplied 2026-12-25 — mailto-only,
   never rendered in the UI — and the Discord invite was verified live and
   never-expires the same day, so those two gates are clear. See the Built
@@ -850,8 +886,8 @@ Releases: **0.3.0 is the latest published (2026-12-19)** — schema v3 with time
 of day, linked slips, optional reason, backdated-preview fix, minimal escape
 path and the UI pass; owner-signed and released. TalkBack is not a gate (owner
 decision 2026-12-19). **0.4.0 is the exit and the
-lock** — full About (export/crisis/feedback/privacy/licence/version) and the
-opt-in app lock.
+lock** — full About (export/feedback/privacy/licence/version) and the opt-in
+app lock (crisis resources dropped, owner decision 2026-12-28).
 
 1. **0.3.0 — released 2026-12-19 (tag `v0.3.0`).** Decisions and ADRs are
    recorded (ADR 0016 linked slips; ADR 0017 schema v3/time/optional-reason/
@@ -873,9 +909,10 @@ opt-in app lock.
    About ships from a quiet Home affordance (decided 2026-12-25; switcher
    vessel-scoped, Export record in About and still on read-only/corrupt
    notices; see [`brief-0.4.0.md`](brief-0.4.0.md) for the original brief).
-   Remaining 0.4.0 work: crisis resources only once the locale is picked
-   (section absent until then); feedback `mailto:` is built with the
-   owner-supplied address as a mailto-only target (never rendered in the UI);
+   Crisis resources were dropped by owner decision 2026-12-28 (never built,
+   no section or link; the locale gate is gone with it). Feedback `mailto:` is
+   built with the owner-supplied address as a mailto-only target (never
+   rendered in the UI);
    Discord invite `https://discord.gg/7UaEZS7xWD` verified live/never-expires
    2026-12-25. App lock next: mechanism decided (opt-in KeyguardManager
    confirm-credential, no dependency/permission, `FLAG_SECURE` off) but ADR
@@ -893,7 +930,6 @@ opt-in app lock.
 - The exact fall/floor and 4+ copy.
 - The exact carry-over/import copy.
 - An overflow reserve above 90: designed, **parked** 2026-12-07, not built.
-- The crisis link and locale.
 - **App lock (requested 2026-12-12; scheduled into 0.4.0 on 2026-12-13).** A PIN
   or biometric gate before the record opens; opt-in and off by default. This
   reverses the original brief's "no app lock" exclusion, so it needs its own
@@ -960,14 +996,17 @@ no tap-isolate/marker tap in v1; About gets a quiet Home affordance, Export
 moves to About (staying on notices), notices keep Export + Delete everything
 + About; the app lock is opt-in KeyguardManager confirm-credential on all
 APIs (no dependency, no `USE_BIOMETRIC`, no biometric promise, no custom
-PIN), `FLAG_SECURE` off, own ADR 0018 and own release after About. Still
-open ship-gate, not a decision: crisis locale + verified sources. (Feedback
+PIN), `FLAG_SECURE` off, own ADR 0018 and own release after About. Closed
+2026-12-28 (owner): crisis resources dropped — no crisis section, link or
+locale work. (Feedback
 address supplied 2026-12-25 on the condition that it is never rendered in
 the UI — it exists only as the `mailto:` intent target, visible in the mail
 app, including no display in the failure notice; this overrides the brief's
 selectable-address fallback. Discord invite cleared the same day: `7UaEZS7xWD`
 verified live via the Discord invite API — never-expires, guild “Hammer1900
 Support”, `#unhook` channel; owner re-supplied the code the same day.)
+Closed 2026-12-28 (owner): crisis resources dropped — no crisis section, link,
+locale or verified-sources work; not built and not planned.
 
 ## Not planned
 

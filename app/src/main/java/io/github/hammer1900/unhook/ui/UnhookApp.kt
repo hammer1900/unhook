@@ -115,16 +115,20 @@ fun UnhookApp(repository: RecordRepository, refreshSignal: Int) {
         startTime: TimeOfDay?,
     ) {
         write {
+            // No time chosen means "starts when I tap Begin": stamp the tap moment, not midnight.
+            val tap = java.time.LocalDateTime.now()
+            val tapTime = TimeOfDay(tap.hour, tap.minute)
+            val anchorTime = startTime ?: tapTime
             val event = withContext(Dispatchers.IO) {
                 repository.setup(
                     mode = mode,
                     habitName = name,
                     tankNames = tankNames,
                     date = startDate,
-                    today = today,
+                    today = tap.toLocalDate(),
                     ts = System.currentTimeMillis(),
-                    startTime = startTime,
-                    now = nowTime,
+                    startTime = anchorTime,
+                    now = tapTime,
                 )
             }
             selectedId = event.vesselId

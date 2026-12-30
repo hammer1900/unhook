@@ -49,7 +49,7 @@ internal const val FEEDBACK_ADDRESS = "ali84908@gmail.com"
 /**
  * About: the record's exits and the outside doors. Export and delete everything reuse the
  * existing dialogs; external rows open the browser, mail app or dialler and never need network
- * code here. Crisis resources are absent until a locale is chosen.
+ * code here. Crisis resources were dropped by owner decision 2026-12-28.
  */
 @Suppress("LongMethod")
 @Composable

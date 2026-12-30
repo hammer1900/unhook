@@ -52,7 +52,8 @@ final-tree v4/corrupt notice checks (debug injection) ran on the TECNO (API 33)
 TalkBack pass is not a gate (owner decision 2026-12-19): no screen-reader pass
 is required and the app makes no accessibility claim. Do not push tags
 other than one by name; Orion submissions/edits still require an explicit ask. Full About/export UI
-beyond the escape path, crisis/feedback and the app lock remain 0.4.0. The
+beyond the escape path, feedback and the app lock remain 0.4.0; crisis
+resources were dropped (owner, 2026-12-28). The
 2026-12-15 exhaustive device pass and 2026-12-17 assurance policy are replaced
 by the tiered QA policy in [`../AGENTS.md`](../AGENTS.md); phone-only checks
 remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
@@ -274,7 +275,10 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
   as-of end have a time (`max(0, floor((dateDiff×1440 + minuteDiff)/1440))`);
   otherwise whole calendar days. No zone/DST; no midnight backfill; 23:50→00:10
   is 0 days. The UI passes date + current time; the core never reads a clock.
-  Replay sort stays `(localDate, seq, id)`; time never reorders events.
+  Replay sort stays `(localDate, seq, id)`; time never reorders events. Owner
+  decision 2026-12-30: Setup's “No time” choice stamps the Begin-tap time into
+  `setup.time` (new vessels always start at 00:00 and tick over after 24h);
+  legacy untimed vessels and no-time slips keep the day-only calendar fallback.
 - A slip reason is optional and never locked behind a requirement: empty or
   whitespace-only input records as no reason and omits the `reason` field from
   new v3 events (never `""`). A present reason is normalized (trimmed,
@@ -301,7 +305,7 @@ remain dated baseline debt in [`docs/state.md`](docs/state.md). Detail:
   document picker, raw bytes, cancel no-op, failing stream leaves the log
   untouched). Delete everything requires typed `DELETE` (no-load empty write).
   Copy states it includes reasons, is not a backup and cannot be imported. Full
-  About/crisis/feedback remains 0.4.0.
+  About/feedback remains 0.4.0; crisis resources dropped (owner, 2026-12-28).
 - A future-schema log is read-only in the **whole file**: recording disabled;
   no vessel is shown in part. Export raw bytes and delete-everything must work
   without loading. A future file cannot lose one vessel. A corrupt file is

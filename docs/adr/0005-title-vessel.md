@@ -162,8 +162,8 @@ The envelope is ADR 0003's: `{v, id, kind, vesselId, localDate, seq, ts, data}`.
 - The bottom title is “prisoner”, deliberately. The floor copy is neutral: the
   tank was already dark, or nothing is left to lose. It is a mirror, not an
   insult.
-- A crisis-resources link is in About. It opens the browser; the app itself has
-  no network.
+- A crisis-resources link was proposed for About; dropped by owner decision
+  2026-12-28 (never built). The app itself has no network.
 - The ladder names are provisional; their tone and audience are reviewed before
   release.
 
@@ -202,4 +202,4 @@ The envelope is ADR 0003's: `{v, id, kind, vesselId, localDate, seq, ts, data}`.
 - The exact fall and floor copy.
 - Whether the top rungs are retuned so one empty stays one rank there too.
 - Import, encryption, app lock.
-- The crisis-resource link and locale.
+- The crisis-resource link and locale: dropped by owner decision 2026-12-28.
